@@ -1,0 +1,2 @@
+scenario,policy,seed,kv_capacity,batch_limit,step_budget,requests,generated_tokens,makespan_us,throughput_tok_s,mean_ttft_ms,mean_tpot_ms,tpot_samples,mean_latency_ms,peak_kv_tokens,peak_reserved_tokens,prefill_chunk,p95_ttft_ms,p99_latency_ms,mean_queue_ms,mean_prefill_service_ms,mean_prefill_per_output_gap_ms,max_inter_token_gap_ms
+custom,continuous,,2048,12,1536,120,2208,508588,4341.431571,174.812792,1.917420,120,206.800908,1822,1968,64,334.321000,378.369000,171.862467,1.459533,0.138884,3.713000

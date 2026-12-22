@@ -1,0 +1,5 @@
+case,prediction_mae,underestimated
+kv_oracle,0,0
+kv_maximum,203.05833333333334,0
+kv_dynamic,51.94166666666667,1
+kv_predicted,97.83333333333333,0.13333333333333333

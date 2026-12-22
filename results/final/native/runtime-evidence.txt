@@ -1,0 +1,9 @@
+llama_prepare_model_devices: using device Vulkan1 (NVIDIA GeForce RTX 5060 Laptop GPU) (0000:01:00.0) - 7131 MiB free
+load_tensors: offloaded 25/25 layers to GPU
+llama_kv_cache:    Vulkan1 KV buffer size =    96.00 MiB
+Token comparison differs for fixed/continuous repeat 0
+Token comparison differs for fixed/continuous repeat 1
+Token comparison differs for fixed/continuous repeat 2
+Token comparison differs for natural/continuous repeat 0
+Token comparison differs for natural/continuous repeat 1
+Token comparison differs for natural/continuous repeat 2

@@ -1,0 +1,10 @@
+scenario,policy,id,arrival_us,input_tokens,output_tokens,admitted_us,first_token_us,finished_us,prefill_service_us,prefill_between_tokens_us
+demo,fcfs,1,0,4,4,0,6305,16685,6305,0
+demo,fcfs,2,0,2,2,16685,22924,26383,6239,0
+demo,fcfs,3,300,3,2,26383,32655,36114,6272,0
+demo,static,1,0,4,4,0,6454,17503,6454,0
+demo,static,2,0,2,2,0,6454,10583,6454,0
+demo,static,3,300,3,2,17503,23775,27234,6272,0
+demo,continuous,1,0,4,4,0,6454,24445,6454,6272
+demo,continuous,2,0,2,2,0,6454,10583,6454,0
+demo,continuous,3,300,3,2,6454,16855,20985,6272,0

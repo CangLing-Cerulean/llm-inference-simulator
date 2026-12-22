@@ -1,0 +1,4 @@
+scenario,policy,seed,kv_capacity,batch_limit,step_budget,requests,generated_tokens,makespan_us,throughput_tok_s,mean_ttft_ms,mean_tpot_ms,tpot_samples,mean_latency_ms,peak_kv_tokens,peak_reserved_tokens,prefill_chunk,p95_ttft_ms,p99_latency_ms,mean_queue_ms,mean_prefill_service_ms,mean_prefill_per_output_gap_ms,max_inter_token_gap_ms
+demo,fcfs,,8192,1,1536,3,8,36114,221.520740,20.528000,3.459333,3,26.294000,7,7,0,32.355000,35.814000,14.256000,6.272000,0.000000,3.460000
+demo,static,,8192,12,1536,3,8,27234,293.750459,12.127667,3.757000,3,18.340000,8,10,0,23.475000,26.934000,5.734333,6.393333,0.000000,4.129000
+demo,continuous,,8192,12,1536,3,8,24445,327.265289,9.821000,4.752000,3,18.571000,10,14,0,16.555000,24.445000,2.051333,6.393333,0.696889,10.402000

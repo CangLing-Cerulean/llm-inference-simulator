@@ -1,0 +1,10 @@
+scenario,policy,p99_gap_ms,mean_idle_reservation,mean_waiting,pauses,recomputed_tokens,planning_calls,planning_fallbacks,planning_us,kv_blocked_rounds,budget_blocked_rounds,batch_blocked_rounds,rounds,reduced_limit_rounds
+light,fcfs,0.843000,3.666844,0.000000,0,0,0,0,0,0,0,0,2439,0
+light,static,0.843000,3.666844,0.000000,0,0,0,0,0,0,0,0,2439,0
+light,continuous,0.843000,3.666844,0.000000,0,0,0,0,0,0,0,0,2439,0
+burst,fcfs,0.849000,38.185274,59.231043,0,0,0,0,0,0,0,7457,7527,0
+burst,static,1.787000,312.374749,49.424017,0,0,0,0,0,0,13,0,1294,0
+burst,continuous,3.130000,457.593527,44.433757,0,0,0,0,0,0,0,594,665,0
+mixed,fcfs,0.880000,66.272802,59.009627,0,0,0,0,0,0,0,6295,6353,0
+mixed,static,1.855000,166.795108,52.407031,0,0,0,0,0,0,20,12,3138,0
+mixed,continuous,6.187000,644.463684,26.437606,0,0,0,0,0,61,3,409,647,0

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大模型推理调度实验</title>
+<style>
+:root{color-scheme:light;--ink:#10253a;--muted:#486075;--line:#dce4e8;--paper:#f6f7f4;--green:#067b6b;--blue:#286da8;--gold:#b5751e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Geist,"Microsoft YaHei",system-ui,sans-serif;font-size:15px;line-height:1.55}
+header{background:#10283a;color:#fff;padding:46px max(24px,calc((100vw - 1100px)/2)) 43px}
+header p{color:#aeddce;margin:0 0 8px;font-size:14px}
+h1{margin:0;font-size:clamp(26px,5vw,46px);line-height:1.16;font-weight:650}
+main{width:min(1100px,calc(100% - 48px));margin:24px auto 60px}
+nav{display:flex;flex-wrap:wrap;gap:22px;margin:0 0 26px;border-bottom:1px solid var(--line);padding:0 0 14px}
+a{color:var(--green);text-underline-offset:3px}
+h2{font-size:24px;font-weight:650;margin:0 0 14px}
+h3{font-size:17px;margin:18px 0 8px}
+section{padding:25px 0 30px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
+p{margin:8px 0;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:10px 0}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:22px}
+.panel{background:white;border:1px solid var(--line);padding:16px}
+label{font-weight:550}
+select,button{background:#fff;color:var(--ink);border:1px solid #9aacb6;padding:7px 10px;border-radius:4px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--green);color:var(--green)}
+input[type=range]{accent-color:var(--green);flex:1;min-width:120px}
+canvas{width:100%;display:block}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:10px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{text-align:right;background:#e9f1ee;font-weight:600}th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto}
+output{font-variant-numeric:tabular-nums;color:var(--green);font-weight:650}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;background:var(--color);margin-right:6px}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.96em}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--green)}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{width:calc(100% - 28px)}header{padding:32px 14px}}
+</style>
+</head>
+<body>
+<header><p>课程大作业 · C++17 离散事件仿真</p><h1>大模型推理调度实验</h1></header>
+<main>
+<nav aria-label="目录"><a href="#trace">逐轮演示</a><a href="#compare">策略对照</a><a href="#capacity">容量扫描</a><a href="#native">真机与校准</a></nav>
+<section id="trace">
+<h2>逐轮调度</h2>
+<p>三条请求，批上限 2，KV 容量 11 槽位，每轮 token 预算 10。</p>
+<div class="row"><label for="trace-policy">调度策略</label><select id="trace-policy"><option value="continuous">连续批处理</option><option value="static">静态批处理</option><option value="fcfs">FCFS</option></select><button id="play" type="button">播放</button><label for="cursor">时间</label><input type="range" min="0" max="3236" value="1204" id="cursor"><output id="timestamp" for="cursor"></output></div>
+<div class="grid">
+<div class="panel"><canvas id="timeline" aria-label="请求调度时间轴"></canvas><div class="legend"><span style="--color:#a6b4be">等待</span><span style="--color:#067b6b">Prefill</span><span style="--color:#286da8">Decode</span><span style="--color:#b5751e">完成</span></div></div>
+<div class="panel"><canvas id="kv" aria-label="KV 实际占用与预留"></canvas><div class="legend"><span style="--color:#067b6b">实际占用</span><span style="--color:#286da8">预留</span><span style="--color:#b5751e">容量</span></div></div>
+</div>
+<p id="events" aria-live="polite"></p>
+</section>
+<section id="compare">
+<h2>三种策略的吞吐与时延</h2>
+<div class="row"><label for="load">请求流</label><select id="load"><option value="mixed">长短混合</option><option value="burst">突发到达</option><option value="light">轻载</option></select><p>预设耗时模型，种子 42，每种请求流 120 条。</p></div>
+<div class="scroll"><table id="strategies"></table></div>
+</section>
+<section id="capacity">
+<h2>批大小和 KV 容量</h2>
+<div class="row"><label for="capacity-select">KV 容量</label><select id="capacity-select"><option>8192</option><option>4096</option><option>16384</option></select><p>混合负载连续批处理，种子 42。数据来自已运行的参数组合。</p></div>
+<div class="grid"><div class="panel"><canvas id="capacity-chart" aria-label="批上限与吞吐"></canvas></div><div class="scroll"><table id="capacity-table"></table></div></div>
+<details><summary>预测预留与按需分配</summary><p>KV 2048，固定分块 128，10 个验证种子的各项中位数。</p><div class="scroll"><table id="prediction"></table></div></details>
+<details><summary>调整批上限能否缩短生成间隔？</summary>
+<p>混合负载，种子 200–209。与固定分块 128 逐种子配对，显示变化率中位数。批上限只控制新请求入批。</p>
+<div class="scroll"><table id="adaptive"></table></div></details>
+</section>
+<section id="native">
+<h2>RTX 5060 Laptop 真机验证</h2>
+<p>C++ 调度器驱动 Qwen2.5-0.5B-Instruct Q4_K_M，推理后端为 llama.cpp Vulkan。每组预热后重复 3 次。</p>
+<div class="scroll"><table id="real"></table></div>
+<h3>18 组留出配置的阶段耗时误差</h3><div class="scroll"><table id="cal"></table></div>
+<p>整组吞吐按墙钟计算。30 对输出中有 24 对完全一致，固定长度组的一处分歧发生在结束标记之后。</p>
+<details><summary>自然停止组第 27 个 token 为何不同？</summary>
+<p>第 2 条请求先输入相同的 26 个输出 token，再比较得分最高的两个候选。下表展示第 1 次重放。单独更换槽位时首选不变，拆开组批会改变排序。</p>
+<div class="scroll"><table id="probe"></table></div></details>
+</section>
+</main>
+<script id="data" type="application/json">__EMBEDDED_DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.querySelector("#data").textContent);
+const $ = id => document.getElementById(id);
+const palette = {ink:"#10253a", muted:"#486075", line:"#dce4e8", green:"#067b6b", blue:"#286da8", gold:"#b5751e", gray:"#a6b4be"};
+const names = {fcfs:"FCFS", static:"静态批处理", continuous:"连续批处理", oracle:"已知长度", maximum:"最大长度", dynamic:"按需增长", predicted:"预测预留"};
+const fmt = (x,n=0) => Number(x).toLocaleString("zh-CN",{minimumFractionDigits:n,maximumFractionDigits:n});
+function table(id, headings, values) {
+  const root = $(id);
+  root.replaceChildren();
+  const header = root.createTHead().insertRow();
+  for (const heading of headings) {
+    const th = document.createElement("th");
+    th.scope="col"; th.textContent=heading; header.append(th);
+  }
+  const body = root.createTBody();
+  for (const row of values) { const tr=body.insertRow(); for(const v of row) tr.insertCell().textContent=v; }
+}
+function context(id, height) {
+  const canvas=$(id), width=canvas.clientWidth, ratio=window.devicePixelRatio||1;
+  canvas.style.height=height+"px";
+  canvas.width=Math.round(width*ratio); canvas.height=Math.round(height*ratio);
+  const g=canvas.getContext("2d");
+  g.scale(ratio,ratio); g.font="12px Microsoft YaHei, sans-serif"; g.textBaseline="middle";
+  return [g,width];
+}
+function line(g,x,y,a,b,color) {
+  g.beginPath(); g.strokeStyle=color; g.moveTo(x,y); g.lineTo(a,b); g.stroke();
+}
+function current() {
+  const policy=$("trace-policy").value;
+  const select=key=>data[key].filter(r=>r.policy===policy);
+  return [select("demo_steps"),select("demo_requests"),select("demo_events"),select("demo_summary")[0]];
+}
+function drawTrace() {
+  const [steps,req,events,total]=current();
+  const end=Number(total.makespan_us), t=Number($("cursor").value);
+  $("timestamp").value=fmt(t)+" μs";
+  const [g,w]=context("timeline",192);
+  const x=value=>55+(w-70)*value/end;
+  const tickCount=w>450?5:3;
+  for(let i=0;i<=tickCount;i++){
+    const v=end*i/tickCount, px=x(v);
+    line(g,px,14,px,146,palette.line);
+    g.fillStyle=palette.muted;g.textAlign=i===tickCount?"right":"left";g.fillText(fmt(v),px,162);
+  }
+  const y=id=>24+(id-1)*43;
+  for(const r of req){
+    g.fillStyle=palette.ink;g.textAlign="left";g.fillText("请求 "+r.id,0,y(r.id)+8);
+    g.fillStyle=palette.gray;g.fillRect(x(r.arrival_us),y(r.id),x(r.admitted_us)-x(r.arrival_us),16);
+    g.fillStyle=palette.gold;g.fillRect(x(r.finished_us)-2,y(r.id)-3,4,22);
+  }
+  for (const step of steps) {
+    const boundary=Number(step.start_us)+Number(step.decode_us);
+    for (const [field,a,b,color] of [["decode_ids",step.start_us,boundary,palette.blue],["prefill_ids",boundary,step.end_us,palette.green]]) {
+      if(step[field]) for(const id of step[field].split("|")){
+        g.fillStyle=color;g.fillRect(x(a),y(id),Math.max(1,x(b)-x(a)-1),16);
+      }
+    }
+  }
+  line(g,x(t),10,x(t),145,palette.gold);
+  g.fillStyle=palette.muted;g.textAlign="right";g.fillText("时间（μs）",w-15,182);
+  const [k,kw]=context("kv",192);
+  const kx=value=>28+(kw-40)*value/end;
+  const ky=value=>149-11*value;
+  for(const v of [0,5,11]){
+    k.fillStyle=palette.muted;k.fillText(String(v),2,ky(v));
+    line(k,kx(0),ky(v),kx(end),ky(v),v===11?palette.gold:palette.line);
+  }
+  for (const [field,color] of [["kv_reserved",palette.blue],["kv_used",palette.green]]){
+    let pt=0,pv=0;
+    for(const e of events){
+      line(k,kx(pt),ky(pv),kx(e.time_us),ky(pv),color);
+      line(k,kx(e.time_us),ky(pv),kx(e.time_us),ky(e[field]),color);
+      pt=e.time_us;pv=e[field];
+    }
+  }
+  line(k,kx(t),10,kx(t),149,palette.gold);
+  k.fillStyle=palette.muted;k.fillText("KV 槽位",2,169);
+  const situated=events.filter(e=>Number(e.time_us)===t && ["admit","finish"].includes(e.event));
+  const last=events.findLast(e=>Number(e.time_us)<=t);
+  const messages=situated.map(e=>"请求 "+e.id+(e.event==="admit"?" 入批":" 完成"));
+  $("events").textContent=[...messages,"实际 "+(last?.kv_used??0)+" 槽，预留 "+(last?.kv_reserved??0)+" 槽"].join("。")+"。";
+}
+function drawComparison() {
+  const rows=data.baseline.filter(r=>r.scenario===$("load").value);
+  table("strategies",["策略","吞吐（token/s）","平均 TTFT（ms）","平均 TPOT（ms）","P99 总时延（ms）","KV 峰值"],
+        rows.map(r=>[names[r.policy],fmt(r.throughput_tok_s),fmt(r.mean_ttft_ms,2),fmt(r.mean_tpot_ms,2),fmt(r.p99_latency_ms,2),fmt(r.peak_kv_tokens)]));
+}
+function drawCapacity() {
+  const rows=data.capacity.filter(r=>r.kv_capacity===$("capacity-select").value);
+  const [g,w]=context("capacity-chart",240), plotW=w-65;
+  for(let t=0;t<=6000;t+=1500){
+    const x=38+plotW*t/6000;
+    line(g,x,12,x,199,palette.line);g.textAlign="center";g.fillStyle=palette.muted;g.fillText(fmt(t),x,213);
+  }
+  rows.forEach((r,i)=>{
+    g.textAlign="right";g.fillStyle=palette.ink;g.fillText(r.batch_limit,28,22+i*32);
+    g.fillStyle=palette.green;g.fillRect(38,14+i*32,plotW*r.throughput_tok_s/6000,17);
+  });
+  g.textAlign="right";g.fillStyle=palette.muted;g.fillText("吞吐量（token/s）",w-17,232);
+  table("capacity-table",["批上限","吞吐（token/s）","TPOT（ms）"],rows.map(r=>[r.batch_limit,fmt(r.throughput_tok_s),fmt(r.mean_tpot_ms,2)]));
+}
+$("trace-policy").addEventListener("change",()=>{
+  $("cursor").max=current()[3].makespan_us;
+  $("cursor").value=current()[1][2].admitted_us;
+  drawTrace();
+});
+$("cursor").addEventListener("input",drawTrace);
+$("load").addEventListener("change",drawComparison);
+$("capacity-select").addEventListener("change",drawCapacity);
+let frame=0, initial=0, start=0;
+function play(now){
+  if(!initial)initial=now;
+  const max=Number($("cursor").max);
+  const value=Math.min(max,start+max*(now-initial)/4000);
+  $("cursor").value=String(Math.floor(value));
+  drawTrace();
+  if(value<max)frame=requestAnimationFrame(play);
+  else {frame=0;$("play").textContent="播放";}
+}
+$("play").addEventListener("click",()=>{
+  if(frame){cancelAnimationFrame(frame);frame=0;$("play").textContent="播放";return;}
+  const current=Number($("cursor").value);
+  start=current===Number($("cursor").max)?0:current;
+  initial=0;$("play").textContent="暂停";frame=requestAnimationFrame(play);
+});
+window.addEventListener("resize",()=>{drawTrace();drawCapacity();});
+table("prediction",["KV 策略","吞吐（token/s）","闲置预留槽","暂停次数","重算 token"],
+  data.kv.map(r=>[names[r.strategy],fmt(r.throughput_tok_s),fmt(r.mean_idle_reservation,1),fmt(r.pauses,1),fmt(r.recomputed_tokens)]));
+table("real",["场景","策略","吞吐（token/s）","平均首 token（ms）"],data.native.map(r=>[r.mode==="fixed"?"固定长度":"自然停止",names[r.policy],fmt(r.throughput_wall,1),fmt(r.mean_wall_ttft_ms,1)]));
+const modes={adaptive_prefill:"只调 Prefill",adaptive_batch:"只调批上限",adaptive_both:"两者联动"};
+const delta=n=>(n>0?"+":"")+fmt(n*100,1)+"%";
+table("adaptive",["调度方式","降低上限轮数 / 总轮数","吞吐","P99 间隔","P95 首 token"],
+  data.adaptive.filter(r=>r.scenario==="mixed"&&modes[r.case]).map(r=>[modes[r.case],fmt(r.reduced_rounds)+" / "+fmt(r.rounds),
+    delta(r.throughput_tok_s_median),delta(r.p99_gap_ms_median),delta(r.p95_ttft_ms_median)]));
+const variants={fcfs:"FCFS",fcfs_rotated:"FCFS 换槽位",continuous:"连续批处理",rotated:"连续批处理换槽位",split_prefill:"拆开 Prefill",split_decode:"拆开 Decode",split_both:"两阶段均拆开"};
+table("probe",["执行方式","序列槽位","首选 ID","次选 ID","得分差"],
+  data.probes.filter(r=>r.mode==="natural").map(r=>[variants[r.variant],r.slot,r.top,r.second,fmt(r.margin,6)]));
+table("cal",["阶段","原始公式 MAPE","校准 MAPE","校准 P90 相对误差"],
+  data.calibration.map(r=>[r.phase,fmt(r.baseline_mape*100,1)+"%",fmt(r.calibrated_mape*100,1)+"%",fmt(r.calibrated_p90*100,1)+"%"]));
+drawTrace();drawComparison();drawCapacity();
+</script>
+</body>
+</html>

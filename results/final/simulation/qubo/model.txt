@@ -1,0 +1,5 @@
+E = 1260 + sum_{i<=j} Q_ij * z_i * z_j
+The capacities of both batches are 2 requests, 4 input tokens and 5 KV slots.
+Candidates (round tokens, KV slots, reward): (3,4,5), (2,2,4), (2,3,4).
+Batch 1 receives half the reward of batch 0. The constraint penalty is 14.
+Exact optimum energy is -10.5: candidates 2 and 3 go first, candidate 1 goes second.

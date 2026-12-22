@@ -1,0 +1,33 @@
+{
+  "exe_sha256": "ab19c63bb7c7cd30694e251eca26c5222de34fa8d8cae57174676e5e1377580b",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.14.0",
+  "cases": 915,
+  "dev": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "validation": [
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209
+  ],
+  "traced": 900,
+  "fixed_chunk": {
+    "light": 0,
+    "burst": 64,
+    "mixed": 128
+  },
+  "target_gap_us": 2000,
+  "executable_flags_documented_in": "experiments/acceptance.py"
+}

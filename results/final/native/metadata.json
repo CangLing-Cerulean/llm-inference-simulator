@@ -1,0 +1,13 @@
+{
+  "gpu": "Vulkan1",
+  "llama_cpp_commit": "ac4cdde",
+  "threads": 4,
+  "llama_sha256": "F13F7663C179D38997886CC878A0B175EC2828A758BA3695C05CFC3D3ED12844",
+  "n_ctx": 8192,
+  "model_sha256": "74A4DA8C9FDBCD15BD1F6D01D621410D31C6FC00986F5EB687824E7B93D7A9DB",
+  "n_ubatch": 512,
+  "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "n_batch": 4096,
+  "environment": "NVIDIA GeForce RTX 5060 Laptop GPU, 616.56, 8151 MiB",
+  "slots": 4
+}

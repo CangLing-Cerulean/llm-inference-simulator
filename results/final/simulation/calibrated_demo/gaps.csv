@@ -1,0 +1,10 @@
+scenario,policy,id,own_decode_us,other_decode_us,other_prefill_us,replay_us,planning_us
+demo,fcfs,1,10380,0,0,0,0
+demo,fcfs,2,3459,0,0,0,0
+demo,fcfs,3,3459,0,0,0,0
+demo,static,1,11049,0,0,0,0
+demo,static,2,4129,0,0,0,0
+demo,static,3,3459,0,0,0,0
+demo,continuous,1,11719,0,6272,0,0
+demo,continuous,2,4129,0,0,0,0
+demo,continuous,3,4130,0,0,0,0

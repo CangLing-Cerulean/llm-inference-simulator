@@ -1,0 +1,654 @@
+[
+  {
+    "clients": 1,
+    "repeat": 0,
+    "warmup": true,
+    "generated_tokens": 32,
+    "group_ms": 211.572,
+    "throughput_tok_s": 151.249,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 55.416,
+        "client_total_ms": 210.955,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 39.005,
+          "prompt_per_token_ms": 0.13496539792387544,
+          "prompt_per_second": 7409.306499166773,
+          "predicted_n": 32,
+          "predicted_ms": 155.338,
+          "predicted_per_token_ms": 4.8543125,
+          "predicted_per_second": 206.0023947778393
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 1,
+    "repeat": 1,
+    "warmup": false,
+    "generated_tokens": 32,
+    "group_ms": 205.351,
+    "throughput_tok_s": 155.831,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 51.259,
+        "client_total_ms": 205.179,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 28.268,
+          "prompt_per_token_ms": 0.09781314878892734,
+          "prompt_per_second": 10223.574359700013,
+          "predicted_n": 32,
+          "predicted_ms": 153.635,
+          "predicted_per_token_ms": 4.80109375,
+          "predicted_per_second": 208.28587235981385
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 1,
+    "repeat": 2,
+    "warmup": false,
+    "generated_tokens": 32,
+    "group_ms": 201.898,
+    "throughput_tok_s": 158.496,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 47.258,
+        "client_total_ms": 201.706,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 28.324,
+          "prompt_per_token_ms": 0.09800692041522492,
+          "prompt_per_second": 10203.361107188248,
+          "predicted_n": 32,
+          "predicted_ms": 154.318,
+          "predicted_per_token_ms": 4.8224375,
+          "predicted_per_second": 207.36401456732202
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 1,
+    "repeat": 3,
+    "warmup": false,
+    "generated_tokens": 32,
+    "group_ms": 200.333,
+    "throughput_tok_s": 159.734,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 47.414,
+        "client_total_ms": 200.088,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 28.281,
+          "prompt_per_token_ms": 0.09785813148788927,
+          "prompt_per_second": 10218.874862982213,
+          "predicted_n": 32,
+          "predicted_ms": 152.516,
+          "predicted_per_token_ms": 4.766125,
+          "predicted_per_second": 209.81405229615254
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 2,
+    "repeat": 0,
+    "warmup": true,
+    "generated_tokens": 64,
+    "group_ms": 264.47,
+    "throughput_tok_s": 241.993,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 29.635,
+        "client_total_ms": 258.652,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 28.22,
+          "prompt_per_token_ms": 0.0976470588235294,
+          "prompt_per_second": 10240.963855421687,
+          "predicted_n": 32,
+          "predicted_ms": 228.767,
+          "predicted_per_token_ms": 7.14896875,
+          "predicted_per_second": 139.88031490555895
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 63.331,
+        "client_total_ms": 264.365,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 33.519,
+          "prompt_per_token_ms": 0.1159826989619377,
+          "prompt_per_second": 8621.975595930666,
+          "predicted_n": 32,
+          "predicted_ms": 200.866,
+          "predicted_per_token_ms": 6.2770625,
+          "predicted_per_second": 159.310186890763
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 2,
+    "repeat": 1,
+    "warmup": false,
+    "generated_tokens": 64,
+    "group_ms": 257.428,
+    "throughput_tok_s": 248.613,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 29.269,
+        "client_total_ms": 251.913,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 27.814,
+          "prompt_per_token_ms": 0.09624221453287198,
+          "prompt_per_second": 10390.450852088876,
+          "predicted_n": 32,
+          "predicted_ms": 222.479,
+          "predicted_per_token_ms": 6.95246875,
+          "predicted_per_second": 143.8338000440491
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 62.186,
+        "client_total_ms": 257.09,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 32.846,
+          "prompt_per_token_ms": 0.11365397923875431,
+          "prompt_per_second": 8798.63605918529,
+          "predicted_n": 32,
+          "predicted_ms": 194.756,
+          "predicted_per_token_ms": 6.086125,
+          "predicted_per_second": 164.3081599539937
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 2,
+    "repeat": 2,
+    "warmup": false,
+    "generated_tokens": 64,
+    "group_ms": 258.071,
+    "throughput_tok_s": 247.993,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 62.918,
+        "client_total_ms": 257.794,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 61.361,
+          "prompt_per_token_ms": 0.21232179930795847,
+          "prompt_per_second": 4709.831977966461,
+          "predicted_n": 32,
+          "predicted_ms": 194.638,
+          "predicted_per_token_ms": 6.0824375,
+          "predicted_per_second": 164.40777237743913
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 62.65,
+        "client_total_ms": 257.835,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 60.949,
+          "prompt_per_token_ms": 0.2108961937716263,
+          "prompt_per_second": 4741.669264467014,
+          "predicted_n": 32,
+          "predicted_ms": 194.943,
+          "predicted_per_token_ms": 6.09196875,
+          "predicted_per_second": 164.150546570023
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 2,
+    "repeat": 3,
+    "warmup": false,
+    "generated_tokens": 64,
+    "group_ms": 276.647,
+    "throughput_tok_s": 231.342,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 83.088,
+        "client_total_ms": 276.402,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 34.134,
+          "prompt_per_token_ms": 0.11811072664359862,
+          "prompt_per_second": 8466.631511103298,
+          "predicted_n": 32,
+          "predicted_ms": 192.972,
+          "predicted_per_token_ms": 6.030375,
+          "predicted_per_second": 165.82716663557406
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 49.071,
+        "client_total_ms": 270.876,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 28.002,
+          "prompt_per_token_ms": 0.09689273356401383,
+          "prompt_per_second": 10320.691379187201,
+          "predicted_n": 32,
+          "predicted_ms": 221.68,
+          "predicted_per_token_ms": 6.9275,
+          "predicted_per_second": 144.3522194153735
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      }
+    ]
+  },
+  {
+    "clients": 4,
+    "repeat": 0,
+    "warmup": true,
+    "generated_tokens": 128,
+    "group_ms": 2022.071,
+    "throughput_tok_s": 63.301,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 1743.837,
+        "client_total_ms": 2021.654,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 1051.073,
+          "prompt_per_token_ms": 3.6369307958477513,
+          "prompt_per_second": 274.9571152526989,
+          "predicted_n": 32,
+          "predicted_ms": 277.664,
+          "predicted_per_token_ms": 8.677,
+          "predicted_per_second": 115.24720525527256
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 692.671,
+        "client_total_ms": 2016.18,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 691.152,
+          "prompt_per_token_ms": 2.391529411764706,
+          "prompt_per_second": 418.142463597009,
+          "predicted_n": 32,
+          "predicted_ms": 1323.398,
+          "predicted_per_token_ms": 41.3561875,
+          "predicted_per_second": 24.180178600844194
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 691.797,
+        "client_total_ms": 2015.733,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 690.233,
+          "prompt_per_token_ms": 2.388349480968858,
+          "prompt_per_second": 418.69919288124447,
+          "predicted_n": 32,
+          "predicted_ms": 1323.357,
+          "predicted_per_token_ms": 41.35490625,
+          "predicted_per_second": 24.18092774663224
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. (Multiple times) The processor is waiting for a request to be used. (Multiple times) The processor"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 692.379,
+        "client_total_ms": 2015.796,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 690.707,
+          "prompt_per_token_ms": 2.389989619377163,
+          "prompt_per_second": 418.41185915301276,
+          "predicted_n": 32,
+          "predicted_ms": 1323.209,
+          "predicted_per_token_ms": 41.35028125,
+          "predicted_per_second": 24.18363236646667
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. This note is a list of requests that are waiting for a turn to use a specific processor. The processor"
+      }
+    ]
+  },
+  {
+    "clients": 4,
+    "repeat": 1,
+    "warmup": false,
+    "generated_tokens": 128,
+    "group_ms": 407.675,
+    "throughput_tok_s": 313.976,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 126.823,
+        "client_total_ms": 407.28,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 68.738,
+          "prompt_per_token_ms": 0.2378477508650519,
+          "prompt_per_second": 4204.370217347027,
+          "predicted_n": 32,
+          "predicted_ms": 280.126,
+          "predicted_per_token_ms": 8.7539375,
+          "predicted_per_second": 114.23430884673327
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 57.896,
+        "client_total_ms": 396.185,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 56.048,
+          "prompt_per_token_ms": 0.1939377162629758,
+          "prompt_per_second": 5156.294604624607,
+          "predicted_n": 32,
+          "predicted_ms": 338.195,
+          "predicted_per_token_ms": 10.56859375,
+          "predicted_per_second": 94.61996777007349
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for the processor to be available. The processor is not"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 57.193,
+        "client_total_ms": 395.63,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 55.583,
+          "prompt_per_token_ms": 0.19232871972318338,
+          "prompt_per_second": 5199.4314808484605,
+          "predicted_n": 32,
+          "predicted_ms": 338.161,
+          "predicted_per_token_ms": 10.56753125,
+          "predicted_per_second": 94.6294812234409
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. (Multiple times) \n\nThis note is a repetition of the same phrase \"A request waits for a turn"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 126.296,
+        "client_total_ms": 407.231,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 68.095,
+          "prompt_per_token_ms": 0.2356228373702422,
+          "prompt_per_second": 4244.070783464278,
+          "predicted_n": 32,
+          "predicted_ms": 280.627,
+          "predicted_per_token_ms": 8.76959375,
+          "predicted_per_second": 114.03036771230138
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. (Multiple times) The processor is waiting for a request to be used. (Multiple times) The processor"
+      }
+    ]
+  },
+  {
+    "clients": 4,
+    "repeat": 2,
+    "warmup": false,
+    "generated_tokens": 128,
+    "group_ms": 398.759,
+    "throughput_tok_s": 320.996,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 58.041,
+        "client_total_ms": 391.282,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 56.33,
+          "prompt_per_token_ms": 0.1949134948096886,
+          "prompt_per_second": 5130.481093555832,
+          "predicted_n": 32,
+          "predicted_ms": 332.898,
+          "predicted_per_token_ms": 10.4030625,
+          "predicted_per_second": 96.12553995518147
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 57.438,
+        "client_total_ms": 390.844,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 55.806,
+          "prompt_per_token_ms": 0.19310034602076123,
+          "prompt_per_second": 5178.654624950722,
+          "predicted_n": 32,
+          "predicted_ms": 333.208,
+          "predicted_per_token_ms": 10.41275,
+          "predicted_per_second": 96.03610957720102
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for the processor to be available. The processor is not"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 121.084,
+        "client_total_ms": 398.589,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 62.481,
+          "prompt_per_token_ms": 0.21619723183391004,
+          "prompt_per_second": 4625.406123461532,
+          "predicted_n": 32,
+          "predicted_ms": 277.008,
+          "predicted_per_token_ms": 8.6565,
+          "predicted_per_second": 115.52012938254492
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. (Multiple times) \n\nThis note is a repetition of the same phrase \"A request waits for a turn"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 121.283,
+        "client_total_ms": 398.129,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 62.991,
+          "prompt_per_token_ms": 0.217961937716263,
+          "prompt_per_second": 4587.957009731549,
+          "predicted_n": 32,
+          "predicted_ms": 276.678,
+          "predicted_per_token_ms": 8.6461875,
+          "predicted_per_second": 115.65791280839099
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. (Multiple times) The processor is not available for use. (Multiple times) The processor is not available"
+      }
+    ]
+  },
+  {
+    "clients": 4,
+    "repeat": 3,
+    "warmup": false,
+    "generated_tokens": 128,
+    "group_ms": 388.992,
+    "throughput_tok_s": 329.056,
+    "requests": [
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 108.405,
+        "client_total_ms": 388.717,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 37.052,
+          "prompt_per_token_ms": 0.12820761245674742,
+          "prompt_per_second": 7799.848861060132,
+          "predicted_n": 32,
+          "predicted_ms": 280.164,
+          "predicted_per_token_ms": 8.755125,
+          "predicted_per_second": 114.21881469425051
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 71.1,
+        "client_total_ms": 382.798,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 69.322,
+          "prompt_per_token_ms": 0.23986851211072666,
+          "prompt_per_second": 4168.9506938634195,
+          "predicted_n": 32,
+          "predicted_ms": 311.695,
+          "predicted_per_token_ms": 9.74046875,
+          "predicted_per_second": 102.664463658384
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. The processor is not available. The request is waiting for a turn to use the processor. The processor is"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 70.173,
+        "client_total_ms": 382.721,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 68.262,
+          "prompt_per_token_ms": 0.2362006920415225,
+          "prompt_per_second": 4233.687849755354,
+          "predicted_n": 32,
+          "predicted_ms": 312.422,
+          "predicted_per_token_ms": 9.7631875,
+          "predicted_per_second": 102.42556542112911
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. (Multiple times) The processor is waiting for a request to be used. (Multiple times) The processor"
+      },
+      {
+        "max_output_tokens": 32,
+        "forced_output_length": true,
+        "first_text_ms": 70.36,
+        "client_total_ms": 382.67,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 289,
+          "prompt_ms": 68.816,
+          "prompt_per_token_ms": 0.23811764705882354,
+          "prompt_per_second": 4199.604743083004,
+          "predicted_n": 32,
+          "predicted_ms": 312.038,
+          "predicted_per_token_ms": 9.7511875,
+          "predicted_per_second": 102.55161230362968
+        },
+        "stop_type": "limit",
+        "text": "A request waits for a turn to use the processor. This note is a list of requests that are waiting for a turn to use a specific processor. The processor"
+      }
+    ]
+  }
+]

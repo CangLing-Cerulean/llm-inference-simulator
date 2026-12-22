@@ -1,0 +1,274 @@
+[
+  {
+    "case": "natural_stop",
+    "max_output_tokens": 96,
+    "forced_output_length": false,
+    "first_text_ms": 14.667,
+    "client_total_ms": 190.717,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 29,
+      "prompt_ms": 13.354,
+      "prompt_per_token_ms": 0.4604827586206896,
+      "prompt_per_second": 2171.6339673506063,
+      "predicted_n": 39,
+      "predicted_ms": 175.85,
+      "predicted_per_token_ms": 4.508974358974359,
+      "predicted_per_second": 221.77992607335798
+    },
+    "stop_type": "eos",
+    "text": "大模型推理是一种通过深度学习和神经网络技术实现的智能推理方法，能够处理和理解复杂、多变和非结构化数据，具有强大的预测和决策能力。"
+  },
+  {
+    "case": "short",
+    "warmup": true,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 15.625,
+    "client_total_ms": 160.747,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 43,
+      "prompt_ms": 14.408,
+      "prompt_per_token_ms": 0.33506976744186046,
+      "prompt_per_second": 2984.4530816213214,
+      "predicted_n": 32,
+      "predicted_ms": 144.899,
+      "predicted_per_token_ms": 4.52809375,
+      "predicted_per_second": 220.84348408201575
+    },
+    "stop_type": "limit",
+    "text": "The model reads a prompt and writes a reply one token at a time. This is a sequential processing method. The model reads the prompt and then writes the reply"
+  },
+  {
+    "case": "medium",
+    "warmup": true,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 60.382,
+    "client_total_ms": 206.777,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 307,
+      "prompt_ms": 37.799,
+      "prompt_per_token_ms": 0.12312377850162866,
+      "prompt_per_second": 8121.907986983783,
+      "predicted_n": 32,
+      "predicted_ms": 146.042,
+      "predicted_per_token_ms": 4.5638125,
+      "predicted_per_second": 219.11504909546568
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It waits for a turn to use the processor before writing the reply. The prompt"
+  },
+  {
+    "case": "long",
+    "warmup": true,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 101.169,
+    "client_total_ms": 250.029,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 835,
+      "prompt_ms": 82.391,
+      "prompt_per_token_ms": 0.09867185628742516,
+      "prompt_per_second": 10134.602080324306,
+      "predicted_n": 32,
+      "predicted_ms": 148.5,
+      "predicted_per_token_ms": 4.640625,
+      "predicted_per_second": 215.4882154882155
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It reads the prompt and then writes the reply one token at a time. The"
+  },
+  {
+    "case": "short",
+    "repeat": 1,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 31.899,
+    "client_total_ms": 176.125,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 43,
+      "prompt_ms": 13.764,
+      "prompt_per_token_ms": 0.32009302325581396,
+      "prompt_per_second": 3124.0918337692533,
+      "predicted_n": 32,
+      "predicted_ms": 144.056,
+      "predicted_per_token_ms": 4.50175,
+      "predicted_per_second": 222.13583606375298
+    },
+    "stop_type": "limit",
+    "text": "The model reads a prompt and writes a reply one token at a time. This is a sequential processing method. The model reads the prompt and then writes the reply"
+  },
+  {
+    "case": "medium",
+    "repeat": 1,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 44.309,
+    "client_total_ms": 189.261,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 307,
+      "prompt_ms": 29.334,
+      "prompt_per_token_ms": 0.09555048859934853,
+      "prompt_per_second": 10465.671234744666,
+      "predicted_n": 32,
+      "predicted_ms": 144.795,
+      "predicted_per_token_ms": 4.52484375,
+      "predicted_per_second": 221.0021064263269
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It waits for a turn to use the processor before writing the reply. The prompt"
+  },
+  {
+    "case": "long",
+    "repeat": 1,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 76.311,
+    "client_total_ms": 224.706,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 835,
+      "prompt_ms": 74.479,
+      "prompt_per_token_ms": 0.08919640718562874,
+      "prompt_per_second": 11211.213899219914,
+      "predicted_n": 32,
+      "predicted_ms": 147.955,
+      "predicted_per_token_ms": 4.62359375,
+      "predicted_per_second": 216.28197762833292
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It reads the prompt and then writes the reply one token at a time. The"
+  },
+  {
+    "case": "short",
+    "repeat": 2,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 17.808,
+    "client_total_ms": 163.045,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 43,
+      "prompt_ms": 13.937,
+      "prompt_per_token_ms": 0.3241162790697674,
+      "prompt_per_second": 3085.312477577671,
+      "predicted_n": 32,
+      "predicted_ms": 145.039,
+      "predicted_per_token_ms": 4.53246875,
+      "predicted_per_second": 220.63031322609783
+    },
+    "stop_type": "limit",
+    "text": "The model reads a prompt and writes a reply one token at a time. This is a sequential processing method. The model reads the prompt and then writes the reply"
+  },
+  {
+    "case": "medium",
+    "repeat": 2,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 44.647,
+    "client_total_ms": 190.537,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 307,
+      "prompt_ms": 28.991,
+      "prompt_per_token_ms": 0.09443322475570032,
+      "prompt_per_second": 10589.493291021352,
+      "predicted_n": 32,
+      "predicted_ms": 145.496,
+      "predicted_per_token_ms": 4.54675,
+      "predicted_per_second": 219.93731786440864
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It waits for a turn to use the processor before writing the reply. The prompt"
+  },
+  {
+    "case": "long",
+    "repeat": 2,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 89.283,
+    "client_total_ms": 236.696,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 835,
+      "prompt_ms": 75.975,
+      "prompt_per_token_ms": 0.0909880239520958,
+      "prompt_per_second": 10990.457387298455,
+      "predicted_n": 32,
+      "predicted_ms": 147.257,
+      "predicted_per_token_ms": 4.60178125,
+      "predicted_per_second": 217.30715687539472
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It reads the prompt and then writes the reply one token at a time. The"
+  },
+  {
+    "case": "short",
+    "repeat": 3,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 38.464,
+    "client_total_ms": 182.535,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 43,
+      "prompt_ms": 14.518,
+      "prompt_per_token_ms": 0.3376279069767442,
+      "prompt_per_second": 2961.8404738944755,
+      "predicted_n": 32,
+      "predicted_ms": 143.871,
+      "predicted_per_token_ms": 4.49596875,
+      "predicted_per_second": 222.4214747933913
+    },
+    "stop_type": "limit",
+    "text": "The model reads a prompt and writes a reply one token at a time. This is a sequential processing method. The model reads the prompt and then writes the reply"
+  },
+  {
+    "case": "medium",
+    "repeat": 3,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 31.076,
+    "client_total_ms": 177.812,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 307,
+      "prompt_ms": 29.582,
+      "prompt_per_token_ms": 0.09635830618892509,
+      "prompt_per_second": 10377.932526536408,
+      "predicted_n": 32,
+      "predicted_ms": 146.524,
+      "predicted_per_token_ms": 4.578875,
+      "predicted_per_second": 218.39425623106112
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It waits for a turn to use the processor before writing the reply. The prompt"
+  },
+  {
+    "case": "long",
+    "repeat": 3,
+    "max_output_tokens": 32,
+    "forced_output_length": true,
+    "first_text_ms": 76.828,
+    "client_total_ms": 231.361,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 835,
+      "prompt_ms": 74.923,
+      "prompt_per_token_ms": 0.08972814371257486,
+      "prompt_per_second": 11144.775302644048,
+      "predicted_n": 32,
+      "predicted_ms": 153.884,
+      "predicted_per_token_ms": 4.808875,
+      "predicted_per_second": 207.9488445842323
+    },
+    "stop_type": "limit",
+    "text": "The model reads the prompt, then writes the reply one token at a time. It reads the prompt and then writes the reply one token at a time. The"
+  }
+]

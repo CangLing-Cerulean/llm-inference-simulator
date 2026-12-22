@@ -1,0 +1,13 @@
+case,length,samples,p95_wait_ms,worst_wait_ms,p95_total_ms
+extreme_0_fifo,short,118,380.859,411.769,411.769
+extreme_0_fifo,long,2,252.169,252.169,504.338
+extreme_0_greedy,short,118,378.374,378.374,404.744
+extreme_0_greedy,long,2,280.581,280.581,505.088
+extreme_0_qubo,short,118,378.374,378.374,404.744
+extreme_0_qubo,long,2,280.581,280.581,505.088
+extreme_1_fifo,short,118,332.109,358.019,363.019
+extreme_1_fifo,long,2,226.419,226.419,478.588
+extreme_1_greedy,short,118,306.525,332.919,337.419
+extreme_1_greedy,long,2,263.626,263.626,480.588
+extreme_1_qubo,short,118,306.525,332.919,337.419
+extreme_1_qubo,long,2,263.626,263.626,480.588

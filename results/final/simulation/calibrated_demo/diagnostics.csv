@@ -1,0 +1,4 @@
+scenario,policy,p99_gap_ms,mean_idle_reservation,mean_waiting,pauses,recomputed_tokens,planning_calls,planning_fallbacks,planning_us,kv_blocked_rounds,budget_blocked_rounds,batch_blocked_rounds,rounds,reduced_limit_rounds
+demo,fcfs,3.460000,3.201473,1.184250,0,0,0,0,0,0,0,6,8,0
+demo,static,4.129000,4.405633,0.631674,0,0,0,0,0,0,0,0,6,0
+demo,continuous,10.402000,6.179341,0.251749,0,0,0,0,0,0,0,0,4,0

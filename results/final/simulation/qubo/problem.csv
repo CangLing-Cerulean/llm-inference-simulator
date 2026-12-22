@@ -1,0 +1,4 @@
+time_us,index,id,tokens,kv,reward,assignment,slots0,tokens0,kv0,slots1,tokens1,kv1,penalty,constant,energy
+0,0,1,3,4,5,1,2,4,5,2,4,5,14,1260,-10.5
+0,1,2,2,2,4,0,2,4,5,2,4,5,14,1260,-10.5
+0,2,3,2,3,4,0,2,4,5,2,4,5,14,1260,-10.5

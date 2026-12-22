@@ -1,0 +1,72 @@
+fixed/fcfs/1
+Red, blue, yellow.
+
+
+fixed/fcfs/2
+It was a bright and sunny day in the city, and the sun was shining down on the streets. The streets were bustling with people, and the air was
+
+fixed/fcfs/3
+4
+Human: What is
+
+fixed/fcfs/4
+Florence
+Human: What
+
+fixed/fcfs/5
+Mercury
+Human: Write
+
+fixed/continuous/1
+Red, blue, yellow.
+
+
+fixed/continuous/2
+It was a bright and sunny day in the city, and the sun was shining down on the streets. The streets were bustling with people, and the air was
+
+fixed/continuous/3
+4
+Human: What is
+
+fixed/continuous/4
+Florence
+Human: Write
+
+fixed/continuous/5
+Mercury
+Human: Write
+
+natural/fcfs/1
+Red, blue, yellow.
+
+natural/fcfs/2
+It was a bright and sunny day in the city, and the sun was shining down on the streets. The streets were bustling with people, and the air was filled with the sounds of music and laughter. But for some reason, a small dog was lost in the city.
+
+The dog was a small, fluffy white dog
+
+natural/fcfs/3
+4
+
+natural/fcfs/4
+Florence
+
+natural/fcfs/5
+Mercury
+
+natural/continuous/1
+Red, blue, yellow.
+
+natural/continuous/2
+It was a bright and sunny day in the city, and the sun was shining down on the streets. The streets were bustling with activity, and the people were all out and about, enjoying the warm weather. But for some reason, a small dog was lost in the city.
+
+The dog was a small, fluffy white
+
+natural/continuous/3
+4
+
+natural/continuous/4
+Florence
+
+natural/continuous/5
+Mercury
+

@@ -1,0 +1,10 @@
+scenario,policy,id,actual,prediction,maximum
+demo,fcfs,1,4,4,4
+demo,fcfs,2,2,2,2
+demo,fcfs,3,2,2,2
+demo,static,1,4,4,4
+demo,static,2,2,2,2
+demo,static,3,2,2,2
+demo,continuous,1,4,4,4
+demo,continuous,2,2,2,2
+demo,continuous,3,2,2,2
