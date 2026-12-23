@@ -11,7 +11,7 @@ using TokenCount = std::int64_t;
 
 enum class Policy { fcfs, static_batch, continuous };
 enum class KvPolicy { oracle, maximum, dynamic, predicted };
-enum class Admission { fifo, greedy, qubo };
+enum class Admission { fifo, backfill, short_first, predicted_short, greedy, qubo };
 
 struct Scheduling {
     KvPolicy kv = KvPolicy::oracle;
@@ -150,12 +150,16 @@ struct Run {
 };
 
 struct QuboSnapshot;
+class BatchingPolicy;
+class AdmissionPolicy;
 
 class Engine {
 public:
     Engine(Limits limits, ExecutionBackend& backend, Scheduling scheduling = {});
     std::size_t submit(Request request);
     Run run(Policy policy, bool trace = false, QuboSnapshot* snapshot = nullptr);
+    Run run(const BatchingPolicy& batching, const AdmissionPolicy& admission,
+            bool trace = false, QuboSnapshot* snapshot = nullptr);
 
 private:
     Limits limits_;

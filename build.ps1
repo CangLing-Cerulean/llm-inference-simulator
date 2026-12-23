@@ -6,7 +6,7 @@ $compiler = (Get-Command g++ -CommandType Application).Source
 $output = Join-Path $PSScriptRoot 'build'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $flags = @('-std=c++17', '-O2', '-Wall', '-Wextra', '-Wconversion', '-pedantic',
-    '-I', 'include', 'src/engine.cpp', 'src/qubo.cpp', 'src/calibrated.cpp')
+    '-I', 'include', 'src/engine.cpp', 'src/scheduler.cpp', 'src/qubo.cpp', 'src/offline_qubo.cpp', 'src/calibrated.cpp')
 if ($IsWindows) {
     $flags += '-static'
 }

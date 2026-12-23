@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(llm_sim LANGUAGES CXX)
 
-add_library(llm_engine src/engine.cpp src/qubo.cpp src/calibrated.cpp)
+add_library(llm_engine src/engine.cpp src/scheduler.cpp src/qubo.cpp src/offline_qubo.cpp src/calibrated.cpp)
 target_include_directories(llm_engine PUBLIC include)
 target_compile_features(llm_engine PUBLIC cxx_std_17)
 set_target_properties(llm_engine PROPERTIES CXX_EXTENSIONS OFF)

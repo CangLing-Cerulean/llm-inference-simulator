@@ -1,0 +1,4 @@
+arrival_us,input_tokens,output_tokens,max_output_tokens
+0,3,4,4
+100,3,3,3
+150,1,1,1

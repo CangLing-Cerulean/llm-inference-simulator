@@ -62,7 +62,8 @@ void print_help() {
         << "  --step-tokens N                       Per-round input token budget (default: 1536)\n"
         << "  --prefill-chunk N                     Max prompt tokens per request per round (0: whole prompt)\n"
         << "  --kv-policy oracle|maximum|dynamic|predicted\n"
-        << "  --admission fifo|greedy|qubo           Batch selection (FCFS always uses FIFO)\n"
+        << "  --admission fifo|backfill|short|predicted-short|greedy|qubo (FCFS always FIFO)\n"
+        << "              short requires oracle KV, predicted-short requires non-oracle KV\n"
         << "  --adaptive prefill|batch|both           Adaptive round configuration\n"
         << "  --target-gap-us N                      Adaptive timing target (default 2000 us)\n"
         << "  --timing-profile PATH                  Calibration coefficients\n"
@@ -142,6 +143,9 @@ Options parse_options(int argc, char** argv) {
             else throw std::invalid_argument("unknown KV policy");
         } else if (flag == "--admission") {
             if (value == "fifo") options.scheduling.admission = Admission::fifo;
+            else if (value == "backfill") options.scheduling.admission = Admission::backfill;
+            else if (value == "short") options.scheduling.admission = Admission::short_first;
+            else if (value == "predicted-short") options.scheduling.admission = Admission::predicted_short;
             else if (value == "greedy") options.scheduling.admission = Admission::greedy;
             else if (value == "qubo") options.scheduling.admission = Admission::qubo;
             else throw std::invalid_argument("unknown admission rule");
@@ -492,6 +496,7 @@ int run_cli(int argc, char** argv) {
             example.assignment = plan_batches(example.candidates, example.capacities, true);
             export_matrix(folder, example);
             write_solver_validation(validation);
+            write_offline_qubo(folder);
             definition << "E = 1260 + sum_{i<=j} Q_ij * z_i * z_j\n"
                        << "The capacities of both batches are 2 requests, 4 input tokens and 5 KV slots.\n"
                        << "Candidates (round tokens, KV slots, reward): (3,4,5), (2,2,4), (2,3,4).\n"
@@ -512,6 +517,9 @@ int run_cli(int argc, char** argv) {
             auto& engine = engines.emplace_back(options.limits, *backend, options.scheduling);
             for (std::size_t i = 0; i < scenario.requests.size(); ++i) {
                 try {
+                    if (options.scheduling.admission == Admission::predicted_short &&
+                        options.policy != "fcfs" && !scenario.requests[i].max_output_tokens)
+                        throw std::invalid_argument("predicted-short requires an independent output maximum");
                     engine.submit(scenario.requests[i]);
                 } catch (const std::invalid_argument& error) {
                     throw std::invalid_argument(scenario.name + " request " + std::to_string(i + 1)

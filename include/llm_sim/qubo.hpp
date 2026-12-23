@@ -3,6 +3,7 @@
 #include "llm_sim/engine.hpp"
 #include <array>
 #include <iosfwd>
+#include <filesystem>
 
 namespace llm_sim {
 
@@ -33,5 +34,6 @@ Assignment exact_batches(const std::vector<Candidate>& candidates,
 void write_qubo(std::ostream& matrix, std::ostream& variables, std::ostream& problem,
                 const QuboSnapshot& snapshot);
 void write_solver_validation(std::ostream& report);
+void write_offline_qubo(const std::filesystem::path& directory);
 
 }  // namespace llm_sim

@@ -34,7 +34,7 @@ def source_files():
         for file in sorted((ROOT / folder).rglob("*")):
             if file.is_file() and file.suffix in extensions and file.name != "期末项目改进与验收计划.md":
                 files[file.relative_to(ROOT).as_posix()] = file
-    for final, original in (("设计文档.docx", "设计文档_v3.docx"), ("汇报.pptx", "汇报_v3.pptx")):
+    for final, original in (("设计文档.docx", "设计文档_v4.docx"), ("汇报.pptx", "汇报_v4.pptx")):
         files[final] = SUBMISSION / original if (SUBMISSION / original).exists() else ROOT / final
     return files
 
@@ -66,8 +66,8 @@ def main():
     shutil.copy2(args.exe, ROOT / "bin/llm_sim.exe")
     files = source_files()
     SUBMISSION.mkdir(exist_ok=True)
-    archive = SUBMISSION / "LLM推理仿真_期末提交_v3.zip"
-    candidate = ROOT / "build" / "release-v3-candidate.zip"
+    archive = SUBMISSION / "LLM推理仿真_期末提交_v4.zip"
+    candidate = ROOT / "build" / "release-v4-candidate.zip"
     recorded = json.loads((RESULTS / "simulation/manifest.json").read_text(encoding="utf-8"))
     assert recorded["exe_sha256"] == sha(args.exe.read_bytes())
     manifest = "".join(f"{sha(file.read_bytes())}  {name}\n" for name, file in sorted(files.items()))
@@ -99,6 +99,12 @@ def main():
         run([exe, "--workload", tree / "examples/demo.csv", "--prefill-chunk", "2",
              "--timing-profile", tree / "results/final/calibration/coefficients.txt"], tree, clean_env)
 
+        offline = tree / "offline"
+        run([exe, "--dump-qubo", offline], tree, clean_env)
+        for report in ("offline_matrix.csv", "offline_plans.csv", "offline_variables.csv"):
+            assert (offline / report).read_bytes() == (tree / "results/final/simulation/qubo" / report).read_bytes()
+        run([exe, "--workload", "examples/backfill.csv", "--admission", "backfill", "--kv", "9",
+             "--batch", "4", "--step-tokens", "6", "--policy", "continuous", "--out", "fill"], tree, clean_env)
         with zipfile.ZipFile(tree / "汇报.pptx") as pptx:
             from re import fullmatch
             slides = sum(bool(fullmatch(r"ppt/slides/slide\d+\.xml", n)) for n in pptx.namelist())
@@ -131,6 +137,12 @@ def main():
                     "native-verification/coefficients.txt", rebuilt], tree)
         assert "Verified 12 native runs and 30 paired token streams" in real
         assert "Verified 42 controlled same-prefix probes" in real
+        fusion = tree / "fusion-verification"
+        fusion.mkdir()
+        shutil.copy2(tree / "results/final/fusion/fusion.csv", fusion)
+        run([sys.executable, "-B", "experiments/fusion.py", "--out", fusion, "--exe", rebuilt], tree)
+        for name in ("summary.csv", "trials.csv", "calibrated.csv", "native_summary.csv"):
+            assert (fusion / name).read_bytes() == (tree / "results/final/fusion" / name).read_bytes(), name
         run([sys.executable, "-B", "experiments/summarize.py"], tree)
         run([sys.executable, "-B", "experiments/make_dashboard.py"], tree)
         for name in ("results/final/overview.json", "visualization/index.html"):
@@ -142,8 +154,8 @@ def main():
                   unicode_extraction=True, offline_clean_path=True, clean_tree_rebuild=True,
                   baseline_csv_match=True, case_verification=matrix.strip(), native_replay=real.strip(),
                   traced_runs=replay["traced"], deterministic_matches=len(expected), dashboard_rebuilt=True,
-                  platform_upload="pending", second_windows_machine="not tested")
-    (SUBMISSION / "提交验收_v3.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                  fusion_replay=868, native_fusion_trials=25, offline_qubo=True, platform_upload="pending", second_windows_machine="not tested")
+    (SUBMISSION / "提交验收_v4.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(record, ensure_ascii=False, indent=2))
 
 

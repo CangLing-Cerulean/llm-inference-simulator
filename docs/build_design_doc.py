@@ -1,5 +1,6 @@
 """Generate the course design document from validated results."""
 
+import csv
 import json
 from pathlib import Path
 
@@ -85,14 +86,15 @@ charged = next(r for r in DATA["qubo"] if r["mode"] == "charged")
 optima = sum(int(r["optimal"]) for r in DATA["solver"])
 
 doc.add_paragraph("大模型推理引擎仿真系统及其性能优化", "Title")
-doc.add_paragraph("课程大作业题目二　设计文档", "Subtitle")
+doc.add_paragraph("课程大作业题目二　V4 设计文档", "Subtitle")
 heading("1　问题背景与目标")
 text("模型先处理全部输入 token，建立键值缓存（KV Cache），再逐个生成输出 token。请求的输入和输出长度相差很大。先结束的请求可以释放缓存，长请求继续使用同一设备。如果等待整批结束才补入下一条请求，空出的计算位置无法及时利用。若过度合并请求，一轮计算耗时也会上升，用户看到的生成间隔可能变长。")
 text("本系统比较三种调度策略，测量吞吐、首 token 等待、生成间隔和 KV 开销。进一步研究输出长度未知时如何预留 KV，以及怎样在有限计算预算下选择和调整批次。")
 heading("2　系统结构")
 table(["模块", "职责"], [
-    ("请求与负载", "记录到达时刻、输入长度和输出上限。仿真器保留停止事件所需的输出真值。"),
-    ("离散事件引擎", "管理等待队列、活跃序列、KV、执行时钟和各种调度策略。"),
+    ("请求与负载", "Request 保存输入，RequestState 管理每次运行的进度、暂停与恢复。"),
+    ("离散事件引擎", "Engine 推进时钟、调度队列并通过 KVCacheManager 校验每条请求的缓存。"),
+    ("调度策略", "BatchingPolicy 决定能否补位，AdmissionPolicy 决定接纳哪些请求。"),
     ("执行后端", "使用预设公式、真机校准模型或 llama.cpp 逐批执行。"),
     ("结果与展示", "记录汇总、请求级时间和逐轮事件，支持离线时间轴和数据复验。")
 ], [1.50, 5.36])
@@ -115,12 +117,14 @@ heading("6　分块 Prefill 和自适应")
 text("长输入拆分到多轮后，其他请求可在块间生成 token。目标间隔设为 2000 μs。有 Decode 时，若上一轮总耗时超过目标，本轮 Prefill 预算为 64，否则按等待数是否超过 4 选 256 或 128。若上轮 Decode 超过 1500 μs，新接纳上限从 12 降到 8。在途请求继续执行。")
 text("每条请求从首 token 到完成的时长分为自身参与的 Decode、其他 Decode、其他请求的 Prefill、自身重算及计入时钟的规划时间。暂停期间继续累计。用逐轮记录独立复算各项，再检查总和。")
 
+text("Mu-yin/llm-inference-simulator（abe90ca）提供请求封装、入批策略和离线 QUBO 设计。CangLing-Cerulean 版本（ea0a294）提供仿真引擎、在线规划与实测后端。")
 page("QUBO 与真实耗时模型")
 heading("7　QUBO 接纳候选批")
 text("从队首取至多 6 条候选。二元变量 x(i,b) 表示请求 i 进入批 b。首批收益为 (1+等待微秒/5000)/(1+预测输出/128)，次批减半，延期为零。负收益近似等待代价。惩罚系数 λ 取所有首批收益之和加 1。")
 text("以最小化负收益为目标。对每项资源 r 和候选批 b 加惩罚 λ(Σᵢ cᵢᵦᵣxᵢᵦ + sᵦᵣ − Cᵦᵣ)²，资源包括请求数、单轮处理 token 与 KV 槽位。再对同一请求的 xᵢ₀xᵢ₁ 加惩罚。将非负松弛量按整数权重编码后导出上三角矩阵，常数项单列。")
 text("退火从贪心可行解开始，在三种选择中搜索，解析消去松弛量。执行前检查资源，只落实首批，余位按 FIFO 补齐。次批按满容量估计，下一轮重算。队首等待满 200 ms 或等待恢复时直接用 FIFO。")
 text(f"手算例的 64 种组合和运行时 6 个候选的 4096 种组合均通过能量核对。40 个小例全部可行，{optima} 个命中精确最优。计入求解开销后，混合负载的平均总时延相对贪心的配对中位变化为 {charged['mean_latency_ms_change']:+.2%}。")
+text("独立的离线 QUBO 将四条请求分两批，穷举 22 个二元变量的全部组合，用 8 个可行方案复核。B、D 同批后再运行 A、C 最快，平均完成时间为 14.171 ms。")
 heading("8　校准阶段耗时")
 text("原始 Prefill 耗时为 250+4×输入 token 总量，Decode 耗时为 750+Σ(90+⌊上下文长度/32⌋)，单位为微秒。RTX 5060 Laptop 上用 Qwen2.5-0.5B-Instruct Q4_K_M 和 llama.cpp Vulkan 记录同步完成的每阶段时间。")
 text("校准特征包括序列数、输入 token 总数、已有上下文总数、注意力对数和最长序列长度。对每个阶段分别拟合非负系数。每组配置单独预热并测 5 次，取中位数作真值。训练和验证按配置划分，重复样本不跨集合。")
@@ -163,6 +167,25 @@ heading("14　参考实现与适用范围")
 text("核心仿真和调度为本项目 C++ 实现。真实模型执行使用 llama.cpp ac4cdde 和 Qwen2.5-0.5B-Instruct Q4_K_M。校准来自一块 GPU，适用于已测模型、精度、上下文和批大小范围。应用到其他设备前须重新测量。万级规模验证针对仿真器事件处理。")
 text("参考：llama.cpp 官方仓库（ggml-org/llama.cpp，提交 ac4cdde）。模型卡：Qwen/Qwen2.5-0.5B-Instruct-GGUF。")
 
-out = ROOT / "submission" / "设计文档_v3.docx"
+page("面向对象设计与策略对照")
+heading("15　一次调度中各对象如何协作")
+text("Engine 保存原始请求，每次 run 都新建请求状态和缓存分配表。调度器读取候选快照，返回一组请求 ID。引擎复核等待队列、批大小和 token 预算，缓存管理器逐请求检查预留量。后端收到 Batch 后执行，RequestState 根据阶段完成时刻更新进度。暂停时释放物理缓存，恢复时保留已生成数量。")
+text("引擎通过基类引用调用虚函数。把 FifoPolicy 换成 BackfillPolicy 只改变接纳顺序。换用 NativeBackend 则由 llama.cpp 执行同一批次接口。调用方持有后端，引擎借用它。调度器只需在本次 run 期间有效。")
+heading("16　同一请求流的接纳策略对照")
+text("实验固定连续批处理和最大长度预留。每种场景运行 30 个种子，每组 72 条请求。Backfill 跳过暂时放不下的队首。预测短请求优先按输入长度分组，用各组最近 128 条完成记录的中位数排序。两者在队首等待满 80 ms 后停止绕行。")
+def fusion_rows(name):
+    with (ROOT / f"results/final/fusion/{name}.csv").open(encoding="utf-8") as stream:
+        return list(csv.DictReader(stream))
+
+table(["混合负载", "吞吐（token/s）", "平均时延（ms）", "时延变化", "胜出组数"],
+      [(name, f'{float(r["tok_s"]):,.1f}', f'{float(r["mean_ms"]):.2f}',
+        f'{float(r["mean_ms_delta_pct"]):+.2f}%' if i else "基准", r["latency_wins"] if i else "—")
+       for i, (name, r) in enumerate(zip(["FIFO", "Backfill", "预测短请求优先", "贪心", "QUBO"],
+        [r for r in fusion_rows("summary") if r["scene"] == "mixed" and r["kv"] == "maximum"]))],
+      [1.60, 1.48, 1.46, 1.12, 1.2])
+text("表中为各指标中位数。变化率按种子与 FIFO 配对后取中位数，仿真时钟不含规划时间。")
+heading("17　真实模型上的取舍")
+text("将逻辑 KV 上限收紧至 77，五条请求共生成 64 个 token。各策略预热两次后交错测量五次。Backfill 让请求 3 提前进入首批，平均首 token 时延中位数从 133.4 降至 49.9 ms。请求 2 的首 token 时延却从 47.3 升至 123.5 ms。完整数据见 results/final/fusion。")
+out = ROOT / "submission" / "设计文档_v4.docx"
 out.parent.mkdir(exist_ok=True)
 doc.save(out)

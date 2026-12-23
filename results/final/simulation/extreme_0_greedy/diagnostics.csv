@@ -1,2 +1,2 @@
 scenario,policy,p99_gap_ms,mean_idle_reservation,mean_waiting,pauses,recomputed_tokens,planning_calls,planning_fallbacks,planning_us,kv_blocked_rounds,budget_blocked_rounds,batch_blocked_rounds,rounds,reduced_limit_rounds
-custom,continuous,2.320000,206.809542,41.973925,0,0,11,0,27,68,0,158,356,0
+custom,continuous,2.320000,206.809542,41.973925,0,0,11,0,39,68,0,158,356,0

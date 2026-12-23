@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)][string]$Model,
     [string]$OutputDirectory = 'results/native',
     [string]$Gpu = 'Vulkan1',
-    [ValidateSet('all','bench','live','probe')][string]$Mode = 'all'
+    [ValidateSet('all','bench','live','probe','fusion')][string]$Mode = 'all'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +20,7 @@ $versionText = (& (Join-Path $runtimePath 'llama-server.exe') --version 2>&1 | O
 if ($LASTEXITCODE -ne 0 -or $versionText -notmatch 'ac4cdde') {
     throw 'Use llama.cpp runtime and headers from ac4cdde for this benchmark'
 }
-$sources = @('experiments/llama_native.cpp','src/engine.cpp','src/qubo.cpp','src/calibrated.cpp') |
+$sources = @('experiments/llama_native.cpp','src/engine.cpp','src/scheduler.cpp','src/qubo.cpp','src/calibrated.cpp') |
     ForEach-Object { Join-Path $root $_ }
 & $compiler -std=c++17 -O2 -Wall -Wextra -I (Join-Path $root 'include') -I $headerPath @sources `
     -L $runtimePath '-l:llama.dll' '-l:ggml.dll' '-l:ggml-base.dll' -o $native
@@ -43,7 +43,7 @@ try {
         threads = 4
         slots = 4
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $runDir 'metadata.json') -Encoding utf8
-    foreach ($case in @('live','bench','probe')) {
+    foreach ($case in @('live','bench','probe','fusion')) {
         if ($Mode -ne 'all' -and $Mode -ne $case) { continue }
         $process = Start-Process -FilePath $native -ArgumentList @($case, ('"{0}"' -f $modelPath), $Gpu, ('"{0}"' -f (Join-Path $runDir "$case.csv"))) `
             -WindowStyle Hidden -PassThru -Wait -WorkingDirectory $runtimePath `

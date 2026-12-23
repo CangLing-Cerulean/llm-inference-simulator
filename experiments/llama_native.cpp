@@ -268,13 +268,15 @@ std::vector<std::vector<llama_token>> chat_prompts(NativeBackend& backend) {
             chat("Name a planet. Answer with one word.")};
 }
 
-Engine live_engine(NativeBackend& backend, bool fixed) {
+Engine live_engine(NativeBackend& backend, bool fixed, Admission admission = Admission::fifo,
+                   TokenCount budget = capacity) {
     const auto prompts = chat_prompts(backend);
     backend.set_prompts(prompts, fixed);
     Scheduling scheduling;
     scheduling.kv = KvPolicy::maximum;
+    scheduling.admission = admission;
     scheduling.model_stop = true;
-    Engine engine({capacity, slots, round_tokens, 0}, backend, scheduling);
+    Engine engine({budget, slots, round_tokens, 0}, backend, scheduling);
     for (std::size_t i = 0; i < prompts.size(); ++i) {
         engine.submit({i < 4 ? 0 : 1000, static_cast<TokenCount>(prompts[i].size()), 1,
                        fixed ? (i == 1 ? 32 : 8) : 64});
@@ -309,6 +311,38 @@ void diagnose(NativeBackend& backend, const std::string& path) {
                     << ',' << p.first_logit-p.second_logit << ',';
                 for (std::size_t i = 0; i < position-1; ++i) out << backend.generated[id][i] << ' ';
                 out << '\n';
+            }
+        }
+    }
+}
+
+void fusion(NativeBackend& backend, const std::string& path) {
+    std::ofstream out(path);
+    out.exceptions(std::ios::failbit | std::ios::badbit);
+    out << "policy,repeat,kv_limit,request,admitted_us,output,wall_us,ttft_us,peak_kv,peak_reserved\n";
+    const auto prompts = chat_prompts(backend);
+    // A and B miss the logical KV limit by one slot. A and a short job fit.
+    const auto budget = static_cast<TokenCount>(prompts[0].size() + prompts[1].size()) + 7 + 31 - 1;
+    struct Trial { const char* name; Policy batching; Admission order; };
+    const std::vector<Trial> trials{
+        {"fcfs", Policy::fcfs, Admission::fifo}, {"static", Policy::static_batch, Admission::fifo},
+        {"fifo", Policy::continuous, Admission::fifo}, {"backfill", Policy::continuous, Admission::backfill},
+        {"predicted-short", Policy::continuous, Admission::predicted_short}};
+    for (int repeat = -2; repeat < 5; ++repeat) {
+        for (std::size_t i = 0; i < trials.size(); ++i) {
+            const auto& trial = trials[(i + static_cast<std::size_t>(repeat + 2)) % trials.size()];
+            auto engine = live_engine(backend, true, trial.order, budget);
+            const auto start = Clock::now();
+            const auto run = engine.run(trial.batching);
+            const auto wall = std::chrono::ceil<std::chrono::microseconds>(Clock::now() - start).count();
+            if (run.metrics.generated_tokens != 64 || run.metrics.peak_reserved_tokens > budget)
+                throw std::logic_error("invalid fusion trial");
+            if (repeat < 0) continue;
+            for (std::size_t j = 0; j < prompts.size(); ++j) {
+                const auto& row = run.requests.at(j);
+                out << trial.name << ',' << repeat << ',' << budget << ',' << j+1 << ',' << row.admitted_us
+                    << ',' << row.output_tokens << ',' << wall << ',' << backend.emissions[j].front() - (j < 4 ? 0 : 1000)
+                    << ',' << run.metrics.peak_kv_tokens << ',' << run.metrics.peak_reserved_tokens << '\n';
             }
         }
     }
@@ -361,11 +395,12 @@ void live(NativeBackend& backend, const std::string& path) {
 
 int main(int argc, char** argv) {
     try {
-        if (argc != 5) throw std::invalid_argument("usage: llama_native bench|live|probe MODEL GPU OUTPUT.csv");
+        if (argc != 5) throw std::invalid_argument("usage: llama_native bench|live|probe|fusion MODEL GPU OUTPUT.csv");
         NativeBackend backend(argv[2], argv[3]);
         const std::string mode(argv[1]);
         if (mode == "bench") measure(backend, argv[4]);
         else if (mode == "live") live(backend, argv[4]);
+        else if (mode == "fusion") fusion(backend, argv[4]);
         else if (mode == "probe") diagnose(backend, argv[4]);
         else throw std::invalid_argument("unknown mode");
         return 0;

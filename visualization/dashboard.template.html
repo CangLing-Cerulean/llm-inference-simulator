@@ -42,7 +42,7 @@ summary{cursor:pointer;color:var(--green)}
 <body>
 <header><p>课程大作业 · C++17 离散事件仿真</p><h1>大模型推理调度实验</h1></header>
 <main>
-<nav aria-label="目录"><a href="#trace">逐轮演示</a><a href="#compare">策略对照</a><a href="#capacity">容量扫描</a><a href="#native">真机与校准</a></nav>
+<nav aria-label="目录"><a href="#trace">逐轮演示</a><a href="#compare">策略对照</a><a href="#fusion">入批选择</a><a href="#capacity">容量扫描</a><a href="#native">真机与校准</a></nav>
 <section id="trace">
 <h2>逐轮调度</h2>
 <p>三条请求，批上限 2，KV 容量 11 槽位，每轮 token 预算 10。</p>
@@ -57,6 +57,16 @@ summary{cursor:pointer;color:var(--green)}
 <h2>三种策略的吞吐与时延</h2>
 <div class="row"><label for="load">请求流</label><select id="load"><option value="mixed">长短混合</option><option value="burst">突发到达</option><option value="light">轻载</option></select><p>预设耗时模型，种子 42，每种请求流 120 条。</p></div>
 <div class="scroll"><table id="strategies"></table></div>
+</section>
+<section id="fusion">
+<h2>谁先进入连续批次？</h2>
+<div class="row"><label for="stream">请求流</label><select id="stream"><option value="mixed">长短混合</option><option value="tight">KV 紧张</option><option value="dense">密集到达</option><option value="long_wait">长请求等待</option></select>
+<label for="knowledge">输出长度</label><select id="knowledge"><option value="maximum">未知，按上限预留</option><option value="oracle">已知，按真值预留</option></select></div>
+<p>每组 72 条请求，30 个种子。时延变化取同一请求流相对 FIFO 的配对中位数。仿真时钟不计策略计算耗时。</p>
+<div class="scroll"><table id="orders"></table></div>
+<h3>Qwen 真机补位对照</h3>
+<p>逻辑 KV 上限为 77 个槽位。每次共生成 64 个 token，取 5 次墙钟测量的中位数。第 2 条请求生成 32 个 token。</p>
+<div class="scroll"><table id="fusion-native"></table></div>
 </section>
 <section id="capacity">
 <h2>批大小和 KV 容量</h2>
@@ -97,6 +107,17 @@ function table(id, headings, values) {
   const body = root.createTBody();
   for (const row of values) { const tr=body.insertRow(); for(const v of row) tr.insertCell().textContent=v; }
 }
+const orderNames = {fcfs:"FCFS",static:"静态批处理",fifo:"FIFO",backfill:"Backfill",short:"已知短请求优先","predicted-short":"预测短请求优先",greedy:"贪心",qubo:"QUBO"};
+function drawOrders() {
+  const rows = data.fusion.filter(r=>r.scene===$("stream").value && r.kv===$("knowledge").value);
+  table("orders",["策略","吞吐 token/s","平均时延 ms","时延变化","P95 时延 ms","最长等待 ms","时延胜出组数"],
+    rows.map(r=>[orderNames[r.admission],fmt(r.tok_s),fmt(r.mean_ms,1),fmt(r.mean_ms_delta_pct,2)+"%",
+      fmt(r.p95_ms,1),fmt(r.max_wait_ms,1),r.admission==="fifo"?"基准":r.latency_wins+"/30"]));
+}
+for (const id of ["stream","knowledge"]) $(id).addEventListener("change",drawOrders);
+drawOrders();
+table("fusion-native",["策略","吞吐 token/s","平均首 token 时延 ms","第 2 条首 token 时延 ms"],
+  data.fusionNative.map(r=>[orderNames[r.policy],fmt(r.tok_s,1),fmt(r.mean_ttft_ms,1),fmt(r.long_ttft_ms,1)]));
 function context(id, height) {
   const canvas=$(id), width=canvas.clientWidth, ratio=window.devicePixelRatio||1;
   canvas.style.height=height+"px";

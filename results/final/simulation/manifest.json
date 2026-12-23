@@ -1,6 +1,6 @@
 {
-  "exe_sha256": "ab19c63bb7c7cd30694e251eca26c5222de34fa8d8cae57174676e5e1377580b",
-  "platform": "Windows-11-10.0.26200-SP0",
+  "exe_sha256": "550d19b2ea350e9dfb85f005c2922e3af79e9ea589deed698d704d8fd291f89e",
+  "platform": "Windows-11-10.0.26300-SP0",
   "python": "3.14.0",
   "cases": 915,
   "dev": [

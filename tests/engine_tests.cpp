@@ -1,5 +1,8 @@
 #include "llm_sim/engine.hpp"
 #include "llm_sim/qubo.hpp"
+#include "llm_sim/scheduler.hpp"
+#include "llm_sim/request.hpp"
+#include "llm_sim/kv_cache.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -150,7 +153,7 @@ void check_unknown_outputs_and_recovery() {
 
 void check_policy_combinations() {
     SimulatedBackend backend;
-    for (auto mode : {Admission::greedy, Admission::qubo}) {
+    for (auto mode : {Admission::greedy, Admission::qubo, Admission::backfill, Admission::predicted_short}) {
         Scheduling config;
         config.kv = KvPolicy::maximum;
         config.admission = mode;
@@ -172,6 +175,77 @@ void check_policy_combinations() {
     check(run.metrics.reduced_limit_rounds > 0 && run.steps.at(2).live_limit == 8 &&
           run.steps.at(2).decode.size() == 11 && run.steps.at(2).prefill.empty(),
           "throttling only delays new admissions");
+}
+
+template<class F>
+void expect_rejection(F action) {
+    try { action(); } catch (const std::logic_error&) { return; }
+    throw std::runtime_error("expected rejection");
+}
+
+void check_fusion() {
+    SimulatedBackend backend;
+    Engine engine({9, 4, 6}, backend);
+    engine.submit({0, 3, 4});
+    engine.submit({100, 3, 3});
+    engine.submit({150, 1, 1});
+    ContinuousPolicy batching;
+    const auto fifo = engine.run(batching, FifoPolicy{});
+    const auto fill = engine.run(batching, BackfillPolicy{});
+    check(fill.requests[2].admitted_us < fifo.requests[2].admitted_us, "backfill bypass");
+    check(engine.run(StaticPolicy{}, BackfillPolicy{}).requests[2].admitted_us ==
+          fifo.requests[2].admitted_us, "static drains batch first");
+    check(engine.run(FcfsPolicy{}, BackfillPolicy{}).metrics.makespan_us == engine.run(Policy::fcfs).metrics.makespan_us,
+          "injected policy cannot override FCFS");
+    SchedulingContext ctx{{{0, 4, 1, 3, 79999, false, false, 3},
+                           {1, 1, 1, 1, 100, false, false, 1}}, {1, 2, 8}, {}, true};
+    check(BackfillPolicy{}.plan(ctx).selected_ids == std::vector<std::size_t>{1}, "budget bypass");
+    ctx.candidates[0].age = 80000;
+    check(BackfillPolicy{}.plan(ctx).selected_ids.empty(), "80 ms guard");
+    ctx.free[1] = 5;
+    check(ShortFirstPolicy{true}.plan(ctx).selected_ids.front() == 0, "short age guard");
+    ctx.candidates[0].age = 0;
+    check(ShortFirstPolicy{true}.plan(ctx).selected_ids.front() == 1, "true short");
+    expect_rejection([&] { engine.run(batching, ShortFirstPolicy{false}); });
+    struct Duplicate final : AdmissionPolicy {
+        AdmissionPlan plan(const SchedulingContext&) const override {
+            AdmissionPlan result;
+            result.selected_ids = {0, 0};
+            return result;
+        }
+    };
+    expect_rejection([&] { engine.run(batching, Duplicate{}); });
+    Scheduling config;
+    config.kv = KvPolicy::maximum;
+    for (auto length : {1, 20}) {
+        Engine online({512, 1, 256}, backend, config);
+        online.submit({0, 2, 3, 32});
+        online.submit({5000, 128, length, 32});
+        online.submit({5000, 2, 10, 32});
+        auto run = online.run(batching, ShortFirstPolicy{false});
+        check(run.requests[2].admitted_us == 5000, "past observations only, no true length");
+        expect_rejection([&] { online.run(batching, ShortFirstPolicy{true}); });
+    }
+    KVCacheManager cache(5, 2);
+    cache.reserve(0, 3);
+    cache.reserve(1, 2);
+    expect_rejection([&] { cache.append(1, 3); });
+    expect_rejection([&] { cache.reserve(0, 1); });
+    cache.release(0);
+    expect_rejection([&] { cache.release(0); });
+    RequestState state({0, 2, 2});
+    state.admit(0);
+    state.prefill(1, 1, 1, 0);
+    expect_rejection([&] { state.decode(2); });
+    state.prefill(1, 2, 2, 0);
+    state.pause(3);
+    state.resume(4);
+    check(state.prefill(2, 5, 4, 0) == 2 && state.generated() == 1, "replay without extra token");
+    state.decode(6);
+    state.finish();
+    expect_rejection([&] { state.decode(7); });
+    check(fifo.metrics.makespan_us == engine.run(batching, FifoPolicy{}).metrics.makespan_us,
+          "run-local queues and progress");
 }
 
 void check_qubo() {
@@ -196,6 +270,7 @@ int main() {
         check_unknown_outputs_and_recovery();
         check_policy_combinations();
         check_qubo();
+        check_fusion();
         std::cout << "All engine tests passed\n";
         return 0;
     } catch (const std::exception& error) {

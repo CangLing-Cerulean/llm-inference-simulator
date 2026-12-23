@@ -1,5 +1,7 @@
 #include "llm_sim/engine.hpp"
-#include "llm_sim/qubo.hpp"
+#include "llm_sim/scheduler.hpp"
+#include "llm_sim/request.hpp"
+#include "llm_sim/kv_cache.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -20,18 +22,33 @@ constexpr TokenCount attention_tokens_per_us = 32;
 constexpr TokenCount max_request_tokens = 1'000'000;
 constexpr Time max_arrival_us = 1'000'000'000'000;
 
-struct ActiveRequest {
-    std::size_t id;
-    TokenCount generated = 0;
-    TokenCount cached = 0;
-    Time last_token_us = 0;
-    TokenCount reserved = 0;
-    bool previously_admitted = false;
-    bool finished = false;
-    Time paused_at = 0;
-    TokenCount replay_cached = 0;
-    Time prefill_at_first = 0;
-    Time planning_at_first = 0;
+// Ranking uses the median of completed requests in each input-length bucket.
+// KV reservation keeps the original, independent global P90 estimator.
+class LengthHistory {
+    struct Bucket {
+        std::deque<TokenCount> samples;
+        TokenCount median = 32;
+    };
+    std::array<Bucket, 4> buckets_;
+    static std::size_t group(TokenCount input) {
+        if (input <= 64) return 0;
+        if (input <= 256) return 1;
+        if (input <= 512) return 2;
+        return 3;
+    }
+public:
+    void observe(TokenCount input, TokenCount length) {
+        auto& bucket = buckets_[group(input)];
+        if (bucket.samples.size() == 128) bucket.samples.pop_front();
+        bucket.samples.push_back(length);
+        std::vector<TokenCount> values(bucket.samples.begin(), bucket.samples.end());
+        const auto middle = values.begin() + static_cast<std::ptrdiff_t>((values.size() - 1) / 2);
+        std::nth_element(values.begin(), middle, values.end());
+        bucket.median = *middle;
+    }
+    TokenCount predict(const Request& request) const {
+        return std::min(request.max_output_tokens, buckets_[group(request.input_tokens)].median);
+    }
 };
 
 struct RoundLimits {
@@ -146,6 +163,19 @@ std::size_t Engine::submit(Request request) {
 }
 
 Run Engine::run(Policy policy, bool trace, QuboSnapshot* snapshot) {
+    const auto selector = make_admission(scheduling_.admission);
+    switch (policy) {
+        case Policy::fcfs: return run(FcfsPolicy{}, *selector, trace, snapshot);
+        case Policy::static_batch: return run(StaticPolicy{}, *selector, trace, snapshot);
+        case Policy::continuous: return run(ContinuousPolicy{}, *selector, trace, snapshot);
+    }
+    throw std::invalid_argument("unknown batching policy");
+}
+
+Run Engine::run(const BatchingPolicy& batching, const AdmissionPolicy& admission,
+                bool trace, QuboSnapshot* snapshot) {
+    const FifoPolicy fifo;
+    const AdmissionPolicy& selector = batching.strictOrder() ? static_cast<const AdmissionPolicy&>(fifo) : admission;
     backend_.reset();
     if (snapshot) *snapshot = {};
     Run result;
@@ -161,16 +191,19 @@ Run Engine::run(Policy policy, bool trace, QuboSnapshot* snapshot) {
     });
     const Time first_arrival = requests_[arrivals.front()].arrival_us;
     Time now = first_arrival;
-    const auto batch_limit = static_cast<std::size_t>(
-        policy == Policy::fcfs ? 1 : limits_.batch_size);
+    const auto slots = batching.slots(limits_.batch_size);
+    if (slots < 1 || slots > limits_.batch_size) throw std::logic_error("invalid batch capacity");
+    const auto batch_limit = static_cast<std::size_t>(slots);
     std::size_t next_arrival = 0;
     std::deque<std::size_t> waiting;
-    std::vector<ActiveRequest> active;
-    std::vector<ActiveRequest> paused(requests_.size());
+    std::vector<std::size_t> active;
+    std::vector<RequestState> states;
+    states.reserve(requests_.size());
+    for (const auto& request : requests_) states.emplace_back(request);
+    KVCacheManager kv(limits_.kv_tokens, requests_.size());
+    LengthHistory estimates;
     std::deque<TokenCount> history;
     std::vector<Time> gaps;
-    TokenCount reserved = 0;
-    TokenCount used = 0;
     double idle_area = 0;
     double paused_area = 0;
     Time previous_decode = 0;
@@ -179,14 +212,11 @@ Run Engine::run(Policy policy, bool trace, QuboSnapshot* snapshot) {
     Time charged_planning = 0;
     bool drain_oldest = false;
     const bool expandable = scheduling_.kv == KvPolicy::dynamic || scheduling_.kv == KvPolicy::predicted;
-    const auto replay_target = [&](const ActiveRequest& current) {
-        return requests_[current.id].input_tokens + std::max<TokenCount>(0, current.generated - 1);
-    };
     const auto predicted_output = [&](std::size_t id) -> TokenCount {
         return predict_length(requests_[id], scheduling_, history);
     };
     const auto emit_event = [&](Time time, std::size_t id, const char* type, TokenCount tokens) {
-        if (trace) result.events.push_back({time, id, type, tokens, used, reserved});
+        if (trace) result.events.push_back({time, id, type, tokens, kv.used(), kv.reserved()});
     };
 
     while (next_arrival < arrivals.size() || !waiting.empty() || !active.empty()) {
@@ -199,50 +229,31 @@ Run Engine::run(Policy policy, bool trace, QuboSnapshot* snapshot) {
         }
 
         if (expandable && !active.empty()) {
-            const auto needs_growth = [&](const ActiveRequest& current) {
-                return current.generated > 0 && current.cached == replay_target(current) &&
-                       current.cached == current.reserved;
+            const auto needs_growth = [&](std::size_t id) {
+                return states[id].ready() && kv.full(id);
             };
-            if (std::count_if(active.begin(), active.end(), needs_growth) > limits_.kv_tokens - reserved) {
-                // Make progress on the oldest resident sequence before admitting or restoring others.
-                for (std::size_t i = active.size(); i > 1; --i) {
-                    auto current = active[i - 1];
-                    used -= current.cached;
-                    reserved -= current.reserved;
-                    emit_event(now, current.id, "pause", current.cached);
-                    backend_.release(current.id);
+            if (std::count_if(active.begin(), active.end(), needs_growth) > kv.available()) {
+                while (active.size() > 1) {
+                    const auto id = active.back();
+                    active.pop_back();
+                    kv.release(id);
+                    emit_event(now, id, "pause", states[id].cached());
+                    backend_.release(id);
                     ++result.metrics.pauses;
-                    current.replay_cached = current.cached;
-                    current.cached = 0;
-                    current.reserved = 0;
-                    current.previously_admitted = true;
-                    current.paused_at = now;
-                    paused[current.id] = current;
-                    waiting.push_front(current.id);
+                    states[id].pause(now);
+                    waiting.push_front(id);
                 }
-                active.resize(1);
                 drain_oldest = true;
             }
-            for (auto& current : active) {
-                if (needs_growth(current)) {
-                    ++current.reserved;
-                    ++reserved;
-                }
-            }
+            for (auto id : active) if (needs_growth(id)) kv.reserve(id, 1);
         }
 
         Batch batch;
-        std::vector<std::size_t> decode_indices;
-        std::vector<std::size_t> prefill_indices;
-        for (std::size_t i = 0; i < active.size(); ++i) {
-            const auto& request = active[i];
-            if (request.generated > 0 && request.cached == replay_target(request)) {
-                batch.decode.push_back({request.id, request.cached, 1, true});
-                decode_indices.push_back(i);
-            }
+        for (auto id : active) {
+            if (states[id].ready()) batch.decode.push_back({id, states[id].cached(), 1, true});
         }
         const auto [live_limit, prefill_budget, chunk] = round_limits(
-            limits_, scheduling_, batch_limit, decode_indices.size(), waiting.size(),
+            limits_, scheduling_, batch_limit, batch.decode.size(), waiting.size(),
             previous_decode, previous_prefill);
         ++result.metrics.rounds;
         if (live_limit < batch_limit) ++result.metrics.reduced_limit_rounds;
@@ -250,118 +261,102 @@ Run Engine::run(Policy policy, bool trace, QuboSnapshot* snapshot) {
         const auto waiting_before_admission = waiting.size();
         const char* blocked_by = "none";
         TokenCount prefill_tokens = 0;
-        const auto schedule_prefill = [&](std::size_t i) {
-            const auto& current = active[i];
-            const auto remaining = replay_target(current) - current.cached;
-            auto count = remaining;
-            if (chunk > 0 || current.previously_admitted) {
-                count = std::min(count, token_budget);
-                if (chunk > 0) count = std::min(count, chunk);
-            }
-            batch.prefill.push_back({current.id, current.cached, count, current.generated == 0 && count == remaining});
-            prefill_indices.push_back(i);
+        const auto schedule_prefill = [&](std::size_t id) {
+            const auto& current = states[id];
+            auto count = std::min(current.remaining(), token_budget);
+            if (chunk > 0) count = std::min(count, chunk);
+            batch.prefill.push_back({id, current.cached(), count,
+                                     current.generated() == 0 && count == current.remaining()});
             token_budget -= count;
             prefill_tokens += count;
         };
-        for (std::size_t i = 0; i < active.size() && token_budget > 0; ++i) {
-            if (active[i].cached < replay_target(active[i])) {
-                schedule_prefill(i);
-            }
+        for (auto id : active) {
+            if (token_budget > 0 && states[id].remaining() > 0) schedule_prefill(id);
         }
-        const auto need = [&](std::size_t id, TokenCount prediction) {
-            return std::max(requests_[id].input_tokens + prediction - 1,
-                            requests_[id].input_tokens + paused[id].generated);
-        };
+
         const auto kv_need = [&](std::size_t id, TokenCount prediction) {
-            return paused[id].previously_admitted ? need(id, prediction)
-                : requests_[id].input_tokens + prediction - 1;
+            const auto& state = states[id];
+            const auto reserve = requests_[id].input_tokens + prediction - 1;
+            return state.paused() ? std::max(reserve, requests_[id].input_tokens + state.generated()) : reserve;
         };
-        const auto admit_request = [&](std::size_t id) {
-            auto current = paused[id];
-            current.id = id;
-            const auto prediction = predicted_output(id);
-            current.reserved = kv_need(id, prediction);
-            if (!current.previously_admitted) {
-                result.requests[id].admitted_us = now;
-                result.requests[id].predicted_output = prediction;
-            } else {
-                paused_area += static_cast<double>(now - current.paused_at);
-            }
-            reserved += current.reserved;
-            emit_event(now, id, current.previously_admitted ? "resume" : "admit", current.reserved);
-            active.push_back(current);
-            schedule_prefill(active.size() - 1);
-        };
-        const bool admit = !drain_oldest && (policy == Policy::continuous || active.empty());
+        const bool admit = !drain_oldest && (batching.allowRefill() || active.empty());
         if (!waiting.empty() && !admit) blocked_by = drain_oldest ? "recovery" : "batch_drain";
-        if (policy != Policy::fcfs && admit && active.size() < live_limit && !waiting.empty() && token_budget > 0 &&
-            scheduling_.admission != Admission::fifo &&
-            !paused[waiting.front()].previously_admitted &&
-            now - requests_[waiting.front()].arrival_us < 200'000) {
+        if (admit && active.size() < live_limit && !waiting.empty() && token_budget > 0) {
             const auto start = std::chrono::steady_clock::now();
-            std::vector<Candidate> candidates;
-            const auto candidate_count = std::min<std::size_t>(6, waiting.size());
-            for (std::size_t j = 0; j < candidate_count; ++j) {
+            const auto slots = live_limit - active.size();
+            const bool oracle = scheduling_.kv == KvPolicy::oracle && !scheduling_.model_stop;
+            SchedulingContext context{{}, {static_cast<TokenCount>(slots), token_budget, kv.available()},
+                                      {static_cast<TokenCount>(batch_limit), limits_.step_tokens, limits_.kv_tokens},
+                                      oracle};
+            const auto count = std::min(waiting.size(), selector.window(waiting.size(), slots));
+            context.candidates.reserve(count);
+            for (std::size_t j = 0; j < count; ++j) {
                 const auto id = waiting[j];
-                auto tokens = replay_target({id, paused[id].generated});
-                if (chunk > 0 || paused[id].previously_admitted) tokens = std::min(tokens, chunk > 0 ? chunk : token_budget);
-                const auto age = static_cast<double>(now - requests_[id].arrival_us);
+                const auto& request = requests_[id];
+                const auto& current = states[id];
+                auto tokens = current.remaining();
+                if (chunk > 0 || current.paused()) tokens = std::min(tokens, chunk > 0 ? chunk : token_budget);
                 const auto prediction = predicted_output(id);
-                candidates.push_back({tokens, kv_need(id, prediction),
-                    (1.0 + age / 5000.0) / (1.0 + static_cast<double>(prediction) / 128.0)});
+                const auto rank_length = oracle ? prediction : estimates.predict(request);
+                context.candidates.push_back({id, tokens, kv_need(id, prediction), prediction,
+                                              now - request.arrival_us, chunk > 0 || current.paused(),
+                                              current.paused(), rank_length});
             }
-            const std::array<Resources, 2> capacities{{
-                {static_cast<TokenCount>(live_limit - active.size()), token_budget, limits_.kv_tokens - reserved},
-                {static_cast<TokenCount>(batch_limit), limits_.step_tokens, limits_.kv_tokens}
-            }};
-            auto assignment = plan_batches(candidates, capacities, scheduling_.admission == Admission::qubo);
-            if (!feasible(candidates, capacities, assignment)) {
-                assignment = plan_batches(candidates, capacities, false);
-                ++result.metrics.planning_fallbacks;
-            }
-            const auto took = std::chrono::ceil<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
-            if (snapshot && scheduling_.admission == Admission::qubo &&
-                candidates.size() > snapshot->candidates.size() &&
-                std::find(assignment.begin(), assignment.end(), 0) != assignment.end()) {
-                snapshot->time_us = now;
-                snapshot->ids.assign(waiting.begin(), waiting.begin() + static_cast<std::ptrdiff_t>(candidate_count));
-                snapshot->candidates = candidates;
-                snapshot->capacities = capacities;
-                snapshot->assignment = assignment;
-            }
-            ++result.metrics.planning_calls;
-            result.metrics.planning_us += took;
-            if (scheduling_.charge_planning) {
-                if (took > std::numeric_limits<Time>::max() - now) throw std::overflow_error("planning clock overflow");
-                idle_area += static_cast<double>(reserved - used) * static_cast<double>(took);
-                now += took;
-                charged_planning += took;
-            }
-            std::size_t position = 0;
-            for (int bin : assignment) {
-                if (bin == 0) {
-                    const auto id = waiting[position];
-                    waiting.erase(waiting.begin() + static_cast<std::ptrdiff_t>(position));
-                    admit_request(id);
-                } else {
-                    ++position;
+            auto plan = selector.plan(context);
+            if (plan.planned) {
+                const auto took = std::chrono::ceil<std::chrono::microseconds>(
+                    std::chrono::steady_clock::now() - start).count();
+                auto& sample = plan.snapshot;
+                if (snapshot && sample.candidates.size() > snapshot->candidates.size() &&
+                    std::find(sample.assignment.begin(), sample.assignment.end(), 0) != sample.assignment.end()) {
+                    sample.time_us = now;
+                    *snapshot = std::move(sample);
+                }
+                ++result.metrics.planning_calls;
+                if (plan.fallback) ++result.metrics.planning_fallbacks;
+                result.metrics.planning_us += took;
+                if (scheduling_.charge_planning) {
+                    if (took > std::numeric_limits<Time>::max() - now)
+                        throw std::overflow_error("planning clock overflow");
+                    idle_area += static_cast<double>(kv.reserved() - kv.used()) * static_cast<double>(took);
+                    now += took;
+                    charged_planning += took;
                 }
             }
-        }
-        while (admit && active.size() < live_limit && !waiting.empty() && token_budget > 0) {
-            const auto id = waiting.front();
-            if (chunk == 0 && !paused[id].previously_admitted && requests_[id].input_tokens > token_budget) {
-                ++result.metrics.budget_blocked_rounds;
-                blocked_by = "token_budget";
-                break;
+            // The policy cannot mutate queues, KV allocations or request progress.
+            for (auto id : plan.selected_ids) {
+                const auto it = std::find(waiting.begin(), waiting.end(), id);
+                if (it == waiting.end() || active.size() >= live_limit || token_budget <= 0)
+                    throw std::logic_error("invalid selection or batch limit exceeded");
+                auto& current = states[id];
+                const bool resume = current.paused();
+                if (chunk == 0 && !resume && current.remaining() > token_budget)
+                    throw std::logic_error("admission exceeds token budget");
+                const auto prediction = predicted_output(id);
+                const auto required = kv_need(id, prediction);
+                kv.reserve(id, required);
+                waiting.erase(it);
+                if (resume) {
+                    paused_area += static_cast<double>(current.resume(now));
+                } else {
+                    current.admit(now);
+                    result.requests[id].admitted_us = now;
+                    result.requests[id].predicted_output = prediction;
+                }
+                emit_event(now, id, resume ? "resume" : "admit", required);
+                active.push_back(id);
+                schedule_prefill(id);
             }
-            if (kv_need(id, predicted_output(id)) > limits_.kv_tokens - reserved) {
-                ++result.metrics.kv_blocked_rounds;
-                blocked_by = "kv_capacity";
-                break;
+            if (!waiting.empty() && active.size() < live_limit && token_budget > 0) {
+                const auto id = waiting.front();
+                if (chunk == 0 && !states[id].paused() && states[id].remaining() > token_budget) {
+                    ++result.metrics.budget_blocked_rounds;
+                    blocked_by = "token_budget";
+                } else if (kv_need(id, predicted_output(id)) > kv.available()) {
+                    ++result.metrics.kv_blocked_rounds;
+                    blocked_by = "kv_capacity";
+                }
             }
-            waiting.pop_front();
-            admit_request(id);
         }
         if (!waiting.empty() && active.size() >= live_limit) {
             ++result.metrics.batch_blocked_rounds;
@@ -388,91 +383,71 @@ Run Engine::run(Policy policy, bool trace, QuboSnapshot* snapshot) {
         previous_decode = timing.decode_us;
         previous_prefill = timing.prefill_us;
 
-        Step step{now, round_end, {}, {}, {}, used, reserved, timing.decode_us,
+        Step step{now, round_end, {}, {}, {}, kv.used(), kv.reserved(), timing.decode_us,
                   timing.prefill_us, prefill_tokens, waiting_before_admission,
                   live_limit, prefill_budget, chunk, blocked_by};
         // A phase grows all its sequences together, then releases finished KV.
-        const auto complete_phase = [&](const std::vector<std::size_t>& indices,
-                                        const std::vector<WorkItem>& items, bool prefill,
+        const auto complete_phase = [&](const std::vector<WorkItem>& items, bool prefill,
                                         Time done, std::vector<std::size_t>& trace_ids) {
-            idle_area += static_cast<double>(reserved - used) *
+            idle_area += static_cast<double>(kv.reserved() - kv.used()) *
                 static_cast<double>(prefill ? timing.prefill_us : timing.decode_us);
-            for (std::size_t i = 0; i < indices.size(); ++i) {
-                auto& current = active[indices[i]];
-                const auto appended = items[i].input_tokens;
-                used += appended;
-                current.cached += appended;
-                auto& sample = result.requests[current.id];
+            for (const auto& item : items) {
+                const auto id = item.request_id;
+                auto& current = states[id];
+                auto& sample = result.requests[id];
+                kv.append(id, item.input_tokens);
                 if (prefill) {
                     sample.prefill_service_us += timing.prefill_us;
-                    if (current.generated > 0) sample.replay_us += timing.prefill_us;
-                    if (current.replay_cached > items[i].context_tokens) {
-                        result.metrics.recomputed_tokens += std::min(
-                            appended, current.replay_cached - items[i].context_tokens);
-                    }
-                    if (items[i].emits_token) {
-                        current.generated = 1;
-                        sample.first_token_us = done;
-                        current.prefill_at_first = cumulative_prefill;
-                        current.planning_at_first = charged_planning;
-                        current.last_token_us = done;
-                    }
+                    if (current.generated() > 0) sample.replay_us += timing.prefill_us;
+                    result.metrics.recomputed_tokens += current.prefill(
+                        item.input_tokens, done, cumulative_prefill, charged_planning);
+                    if (item.emits_token) sample.first_token_us = done;
                 } else {
-                    const auto gap = done - current.last_token_us;
+                    const auto gap = current.decode(done);
                     sample.own_decode_us += timing.decode_us;
                     gaps.push_back(gap);
-                    result.metrics.max_inter_token_gap_us = std::max(
-                        result.metrics.max_inter_token_gap_us, gap);
-                    current.last_token_us = done;
-                    ++current.generated;
+                    result.metrics.max_inter_token_gap_us = std::max(result.metrics.max_inter_token_gap_us, gap);
                 }
-                emit_event(done, current.id, prefill ? "prefill" : "decode", appended);
-                if (items[i].emits_token) {
-                    emit_event(done, current.id, "token", current.generated);
-                    const auto& request = requests_[current.id];
-                    current.finished = scheduling_.model_stop
-                        ? (current.generated >= request.max_output_tokens || backend_.stopped(current.id))
-                        : current.generated == request.output_tokens;
+                emit_event(done, id, prefill ? "prefill" : "decode", item.input_tokens);
+                if (item.emits_token) {
+                    emit_event(done, id, "token", current.generated());
+                    const auto& request = requests_[id];
+                    const bool stop = scheduling_.model_stop
+                        ? (current.generated() >= request.max_output_tokens || backend_.stopped(id))
+                        : current.generated() == request.output_tokens;
+                    if (stop) current.finish();
                 }
-                if (trace) {
-                    trace_ids.push_back(current.id);
-                }
+                if (trace) trace_ids.push_back(id);
             }
-            if (used > reserved || reserved > limits_.kv_tokens) {
-                throw std::logic_error("KV capacity invariant violated");
-            }
-            step.kv_peak_tokens = std::max(step.kv_peak_tokens, used);
-            for (auto i : indices) {
-                const auto& current = active[i];
-                if (current.finished) {
-                    auto& sample = result.requests[current.id];
-                    sample.finished_us = done;
-                    sample.output_tokens = current.generated;
-                    // Cumulative clocks keep counting while an evicted request is off the active list.
-                    const Time all_prefill = cumulative_prefill - current.prefill_at_first;
-                    sample.prefill_between_tokens_us = all_prefill - sample.replay_us;
-                    sample.planning_between_tokens_us = charged_planning - current.planning_at_first;
-                    sample.other_decode_us = done - sample.first_token_us - all_prefill
-                        - sample.own_decode_us - sample.planning_between_tokens_us;
-                    used -= current.cached;
-                    reserved -= current.reserved;
-                    if (scheduling_.kv == KvPolicy::predicted) {
-                        if (history.size() == 128) history.pop_front();
-                        history.push_back(current.generated);
-                    }
-                    emit_event(done, current.id, "finish", current.generated);
-                    backend_.release(current.id);
-                    if (trace) {
-                        step.finished.push_back(current.id);
-                    }
+            step.kv_peak_tokens = std::max(step.kv_peak_tokens, kv.used());
+            for (const auto& item : items) {
+                const auto id = item.request_id;
+                const auto& current = states[id];
+                if (!current.finished()) continue;
+                auto& sample = result.requests[id];
+                sample.finished_us = done;
+                sample.output_tokens = current.generated();
+                const Time all_prefill = cumulative_prefill - current.firstPrefill();
+                sample.prefill_between_tokens_us = all_prefill - sample.replay_us;
+                sample.planning_between_tokens_us = charged_planning - current.firstPlanning();
+                sample.other_decode_us = done - sample.first_token_us - all_prefill
+                    - sample.own_decode_us - sample.planning_between_tokens_us;
+                kv.release(id);
+                estimates.observe(requests_[id].input_tokens, current.generated());
+                if (scheduling_.kv == KvPolicy::predicted) {
+                    if (history.size() == 128) history.pop_front();
+                    history.push_back(current.generated());
                 }
+                emit_event(done, id, "finish", current.generated());
+                backend_.release(id);
+                if (trace) step.finished.push_back(id);
             }
         };
-        complete_phase(decode_indices, batch.decode, false, decode_end, step.decode);
+        complete_phase(batch.decode, false, decode_end, step.decode);
         cumulative_prefill += timing.prefill_us;
-        complete_phase(prefill_indices, batch.prefill, true, round_end, step.prefill);
-        active.erase(std::remove_if(active.begin(), active.end(), [&](const auto& request) {
-            return request.finished;
+        complete_phase(batch.prefill, true, round_end, step.prefill);
+        active.erase(std::remove_if(active.begin(), active.end(), [&](auto id) {
+            return states[id].finished();
         }), active.end());
         if (active.empty()) drain_oldest = false;
         result.metrics.peak_kv_tokens = std::max(result.metrics.peak_kv_tokens, step.kv_peak_tokens);
@@ -484,6 +459,7 @@ Run Engine::run(Policy policy, bool trace, QuboSnapshot* snapshot) {
         now = round_end;
     }
 
+    if (kv.reserved() || kv.used()) throw std::logic_error("unreleased KV");
     result.metrics.makespan_us = now - first_arrival;
     summarize(result, requests_, gaps, idle_area, paused_area);
     return result;

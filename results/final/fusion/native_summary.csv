@@ -1,0 +1,6 @@
+policy,n,tok_s,mean_ttft_ms,long_ttft_ms
+fcfs,5,216.828,147.677,47.695
+static,5,240.285,133.365,47.766
+fifo,5,238.998,133.418,47.282
+backfill,5,255.118,49.885,123.502
+predicted-short,5,258.144,49.297,120.176
